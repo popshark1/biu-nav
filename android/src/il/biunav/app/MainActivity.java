@@ -86,7 +86,7 @@ public class MainActivity extends Activity {
      * Map tiles, roads and addresses for the country, from services that need no key. They ask callers to name themselves, to keep what they
      * already have (the HTTP cache below follows their cache headers) and, for addresses, to ask at most once a second.
      */
-    private static final String AGENT = "biu-nav/3.3 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
+    private static final String AGENT = "biu-nav/3.4 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
     private static final String[] ROADS = { "https://routing.openstreetmap.de/routed-car/", "https://router.project-osrm.org/" };
     private static long lastAddress;
     private static WebResourceResponse net(String path, Uri u) {

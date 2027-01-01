@@ -37,7 +37,7 @@
 - מפה, כתובות ומסלולי נסיעה: © תורמי [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), Nominatim, ושירות OSRM של FOSSGIS.
 - תחבורה ציבורית: [Transitous](https://transitous.org/sources), לפי לוחות הזמנים של משרד התחבורה.
 - דיווחים על הדרכים: מבזקי ynet ו-וואלה, לשימוש לא מסחרי. מוצגות כותרות עם קישור למקור.
-- הקולות נוצרו עם [Piper](https://github.com/rhasspy/piper): עברית ואמהרית בקול cs_CZ-jirka (CC0) לפי הגייה שנכתבה ב-`tools/voice/hebrew.py`, אנגלית בקול LJ Speech (נחלת הכלל), ערבית בקול ar_JO-SA_dii של OpenVoiceOS ו-TigreGotico. הקבצים `public/voice-ar.*` ברישיון [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
+- הקול בעברית נוצר עם BlueTTS (מודל BlueV3, קול Noa) לפי הגייה שנכתבה ב-`tools/voice/hebrew.py`. מכל קטע הוקלטו עד ארבע גרסאות, ונבחרה זו שזיהוי הדיבור Whisper הבין הכי טוב. שאר הקולות נוצרו עם [Piper](https://github.com/rhasspy/piper): אמהרית בקול cs_CZ-jirka (CC0), אנגלית בקול LJ Speech (נחלת הכלל), ערבית בקול ar_JO-SA_dii של OpenVoiceOS ו-TigreGotico. הקבצים `public/voice-ar.*` ברישיון [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - יצירת ההקלטות: `node tools/voice/clips.mjs` ואז `tools/voice/make.py`.
 
 ## רישיון

@@ -24,7 +24,7 @@
     ...C.around.lots.map(s => ({ ...s, type: 'lot', label: s.name, find: `חניה רכב parking ${s.he} ${s.name}` }))];
   const byId = id => id && typeof id === 'object' ? id : PLACES.find(p => p.id === id);
   const sel = { from: null, to: null }, clamp = (n, a, b) => Math.min(b, Math.max(a, n));
-  let exam = false, tried = false, data = null, got = 0, options = [], chosen = 0, lastPlan = null, watch = null, me = null, tab = 'go', note = '', peek = null, room = '', when = null;   // room: the classroom; when: the day of the class, 0-6, or null for the coming 24 hours
+  let exam = false, tried = false, data = null, got = 0, options = [], chosen = 0, lastPlan = null, watch = null, me = null, tab = 'go', note = '', peek = null, room = '', when = null, hour = '', goAt = false;   // room: the classroom; when: the date, 2027-02-14; hour: 08:30, or '' for now; goAt: they are for setting out, not for arriving
   const calm = () => load('calm', false) || matchMedia('(prefers-reduced-motion:reduce)').matches, contrast = load('contrast', false), FS = load('size', 1);
   const layers = { traffic: true, shuttle: false, photo: true, ...load('layers', {}) };
 
@@ -93,7 +93,7 @@
   }
   function shut() { if ($('find').hidden) return; $('find').hidden = true; $('q').blur(); }
   const leave = () => history.state?.find ? history.back() : shut();
-  addEventListener('popstate', () => { if (!$('find').hidden) shut(); else if (car) shutCar(); else if (fp) shutStreet(); else shutEdit(); });
+  addEventListener('popstate', () => { if (!$('find').hidden) shut(); else if (car) shutCar(); else if (fp) shutStreet(); else if (!$('when').hidden) shutWhen(); else shutEdit(); });
   const recent = () => load('recent', []).map(byId).filter(Boolean).map(p => p.type === 'point' ? point(p.lat, p.lon) : p);
   function search() {
     let text = $('q').value.trim().toLowerCase().replace(/^(בניין|building|مبنى|ሕንፃ)\s*/, ''); const spot = E.parsePoint(text), inRoom = text.match(/^(\d{3,4}[abאב]?)\s*(?:[/\-,]|\s(?:חדר|כיתה|אולם|room|hall|قاعة|غرفة|ክፍል))\s*(\S.*)$/); let roomText = ''; if (!spot && inRoom) { text = inRoom[1]; roomText = inRoom[2]; }
@@ -139,7 +139,7 @@
     json(url).then(r => { if (r.code !== 'Ok' && !r.itineraries) throw 0; Object.assign(v, read(r)); }).catch(() => { v.fail = true; }).finally(() => { v.wait = false; v.at = Date.now(); if (sel.from && sel.to && !car && !fp) { const was = options[chosen]?.mode; lastPlan = compute(); options = lastPlan.list; lastPlan.car ? rechoose() : chosen = Math.max(0, options.findIndex(o => o.mode === was)); if (tail) fit(); } show(); size(level); });
     return v;
   }
-  const LL = p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`, PARKED = 4;     // minutes to park and leave the car park
+  const LL = p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`, PARKED = 4;     // minutes to park and goAt the car park
   const DRIVE = C.around.drive.map(d => ({ ...d, gate: C.gates.find(g => g.num === d.num) }));
   const driveTimes = p => ask4(tables, p, '', NET.table([p, ...C.parking, ...DRIVE.map(d => d.gate)].map(LL).join(';')), r => ({ min: r.durations[0].slice(1).map(s => s == null ? null : s / 60) }));
   const roadTo = (p, end, via) => ask4(roads, p, '>' + end.id + (via ? `~${LL(via)}` : ''), NET.route([p, ...(via ? [via] : []), end].map(LL).join(';')), r => ({ guides: r.routes.map(E.driveGuide).sort((a, b) => a.min - b.min), snap: snapOf(r) }));
@@ -175,12 +175,13 @@
   /* public transport, planned by Transitous with the timetable of the Ministry of Transport */
   const transits = new Map(), MINUTE = 6e4, minuteNow = () => Math.floor(Date.now() / MINUTE) * MINUTE;
   const RAIL = { id: 'il-Israel-MOT_37358', lat: 32.083714, lon: 34.79825 };   // Tel Aviv Savidor Center station
-  function busPlans(from, to, at, by) {
-    const t = by ?? Math.floor(Date.now() / 3e5) * 3e5, iso = new Date(t).toISOString().replace(/\.\d+/, ''), q = `fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat.toFixed(5)},${to.lon.toFixed(5)}&time=${iso}&arriveBy=${!!by}`, v = ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}`, NET.transit(q), r => ({ raw: r, q }));
+  function busPlans(from, to, at, by, after) {                             // by: the latest arrival; after: the earliest start
+    const base = after ?? minuteNow();
+    const t = by ?? after ?? Math.floor(Date.now() / 3e5) * 3e5, iso = new Date(t).toISOString().replace(/\.\d+/, ''), q = `fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat.toFixed(5)},${to.lon.toFixed(5)}&time=${iso}&arriveBy=${!!by}`, v = ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}`, NET.transit(q), r => ({ raw: r, q }));
     if (!v.raw) return { wait: !v.fail, fail: v.fail, list: [] };
     const train = v.raw.itineraries.some(it => it.legs.some(l => /RAIL/.test(l.mode))), w = !train && E.dist(from, RAIL) > 7000 ? ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}|rail`, NET.transit(`${v.q}&via=${RAIL.id}`), r => ({ raw: { itineraries: r.itineraries.filter(it => it.legs.some(l => /RAIL/.test(l.mode))).slice(0, 3) } })) : null;
     const o = { at, by, pace: +$('pace').value, noSteps: $('nosteps').checked }, key = JSON.stringify(o) + !!w?.raw; if (v.key !== key) { v.key = key; v.list = E.transit({ itineraries: [...v.raw.itineraries, ...(w?.raw?.itineraries ?? [])] }, to, o); } const more = w?.wait, noTrain = w?.fail;
-    return { more, noTrain, list: by ? v.list : v.list.filter(x => x.start > Date.now() - 2 * MINUTE).map(x => ({ ...x, total: (x.finish - (x.start - minuteNow() > 90 * MINUTE ? x.start : minuteNow())) / MINUTE })) };
+    return { more, noTrain, list: by ? v.list : v.list.filter(x => x.start > Date.now() - 2 * MINUTE).map(x => ({ ...x, total: (x.finish - (x.start - base > 90 * MINUTE ? x.start : base)) / MINUTE })) };
   }
   /* ---------- news flashes about blocked roads ---------- */
   let news = [], newsAt = 0, newsFail = false; const avoid = new Set(); let roadPick = 0, busPick = null;
@@ -233,33 +234,37 @@
   /* ---------- plan ---------- */
   let lotPick = null, car = null;                                          // the car park the user chose; the drive under way
   const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jerusalem' }).format(new Date()), daysTo = iso => Math.round((Date.parse(iso + 'T00:00Z') - Date.parse(today() + 'T00:00Z')) / 864e5), dowOf = iso => new Date(iso + 'T00:00Z').getUTCDay();   // whole days; iso: 2027-02-14
+  const inMin = t => +t.slice(0, 2) * 60 + +t.slice(3), dayIn = n => new Date(Date.parse(today() + 'T00:00Z') + n * 864e5).toISOString().slice(0, 10), noTime = () => { hour = ''; when = null; goAt = exam = false; };
+  /** A date and a time on the clock in Israel, as a moment; right also across the change to summer time. */
+  const epoch = (iso, t) => { const g = Date.parse(iso + 'T00:00Z') + (inMin(t) - 120) * MINUTE, d = (inMin(t) - E.israel(new Date(g)).min + 2160) % 1440 - 720; return g + d * MINUTE; };
   const extraMin = () => (exam ? EXAM : MARGIN) + (room ? FIND : 0);       // minutes in hand, and to find the room
   function compute() {
-    const now = E.israel(), t = $('time').value; let target = null, at = now, planned = false;
-    if (t) {
-      target = +t.slice(0, 2) * 60 + +t.slice(3); let wait = target - now.min, dow = now.dow;
-      if (typeof when === 'string') { wait += daysTo(when) * 1440; dow = dowOf(when); } else if (when != null) { wait += (when - now.dow + 7) % 7 * 1440; if (wait < -15) wait += 7 * 1440; dow = when; } else if (wait < 0) { wait += 1440; dow = (dow + 1) % 7; }
+    let now = E.israel(), target = null, dep = null, at = now, planned = false; const wait = hour ? (epoch(when, hour) - minuteNow()) / MINUTE : 0;
+    if (hour && wait < (goAt ? 0 : -180)) noTime();                        // it has passed
+    if (hour && goAt) { at = now = { dow: dowOf(when), min: inMin(hour) }; dep = { ...now, wait }; planned = wait > 5; }
+    else if (hour) {
+      target = inMin(hour); const dow = dowOf(when);
       planned = wait > 40;                                                 // too far ahead for live arrivals
       if (planned) at = { dow, min: Math.max(0, target - 20) };
-      target = { min: target, wait, dow, tomorrow: wait > 1439 - now.min || dow !== now.dow };
+      target = { min: target, wait, dow, tomorrow: when !== today() };
     }
     const live = fresh() ? data : null;
     if (far(sel.from)) {
-      const soon = !target || target.wait < 180, p = carPlans(sel.from, sel.to, at, soon), c = p.list.find(x => x.lot.id === lotPick) ?? p.list[0], by = target && target.wait > 0 ? minuteNow() + (target.wait - extraMin()) * MINUTE : null, bus = busPlans(sel.from, sel.to, at, by), list = [];
+      const soon = wait < 180, p = carPlans(sel.from, sel.to, at, soon), c = p.list.find(x => x.lot.id === lotPick) ?? p.list[0], by = target && target.wait > 0 ? minuteNow() + (target.wait - extraMin()) * MINUTE : null, bus = busPlans(sel.from, sel.to, at, by, dep && minuteNow() + wait * MINUTE), list = [];
       if (c) { const r = roadFor(sel.from, c), jam = Math.max(p.jam, soon && concerns(r.guide).some(n => n.kind === 'jam') ? .5 : 0), inside = c.leg?.min ?? 0, drive = r.plain ? r.plain.min * (1 + jam) + inside : c.drive, free = r.plain ? r.plain.min + inside : c.free, first = r.snap?.off > 40 ? footLeg(sel.from, r.snap) : null, total = (first?.min ?? 0) + drive + PARKED + c.walk.min;
         list.push({ mode: 'car', total, pick: { ...c, drive, free, total }, jam, road: r, first, legs: [...(first ? [first] : []), { kind: 'drive', min: drive, path: r.guide?.pts ?? [], guide: r.guide }, { kind: 'park', min: PARKED }, { kind: 'walk', min: c.walk.min, meters: c.walk.meters, path: c.walk.path }] }); }
       const noRoad = !p.wait && (!c || list[0]?.road.fail), on = E.dist(sel.from, sel.to) < (noRoad ? 12000 : 6000), foot = on ? footPlan(sel.from, sel.to, at) : null; if (noRoad) list.splice(0);
-      list.push(...bus.list, ...(foot?.list ?? [])); return { now, target, planned, soon, live: false, car: p, noRoad, bus, foot, list };
+      list.push(...bus.list, ...(foot?.list ?? [])); return { now, target, dep, planned, soon, live: false, car: p, noRoad, bus, foot, list };
     }
     const list = E.plan(sel.from, sel.to, { at, planned, live, age: live ? (Date.now() - got) / 60000 : 0, pace: +$('pace').value, noSteps: $('nosteps').checked });
     const w = list.find(o => o.mode === 'walk'); if (w?.outside > 80 && E.offPath(sel.from) > 40) { const f = footPlan(sel.from, sel.to, at).list[0]; if (f) Object.assign(w, { total: f.total, legs: f.legs, outside: 0 }); }   // outside the campus: over real paths once the service answers
-    return { now, target, planned, live: !!live, list };
+    return { now, target, dep, planned, live: !!live, list };
   }
   function choose(key, p, inRoom = '') {
     if (key === 'class') { draft.to = isObj(p) ? p : p.id; if (inRoom) $('croom').value = inRoom; return drawEdit(); }
     if (key === 'usual') { save('usual', isObj(p) ? p : p.id); return show(); }
     sel[key] = p; note = ''; peek = null; lotPick = busPick = null; roadPick = 0; avoid.clear(); if (key === 'from') stopGps();
-    if (key === 'to') { room = inRoom; when = null; exam = false; save('recent', [isObj(p) ? p : p.id, ...load('recent', []).filter(x => (x.id ?? x) !== p.id)].slice(0, 6)); }
+    if (key === 'to') { room = inRoom; if (exam) noTime(); save('recent', [isObj(p) ? p : p.id, ...load('recent', []).filter(x => (x.id ?? x) !== p.id)].slice(0, 6)); }
     if (tab !== 'go') setTab('go'); changed();
   }
   function changed() {                                                     // the places or the preferences changed: new plan, map on the route
@@ -270,9 +275,23 @@
   function rechoose() { if (!lastPlan?.car) return pickMode(); const want = load('farmode', 'car'), i = options.findIndex(o => o.mode === want && (want === 'car' || !busPick || idOf(o) === busPick)); chosen = i >= 0 ? i : options.findIndex(o => o.mode === want); if (chosen < 0 && !lastPlan.car.wait && want === 'car') chosen = options.findIndex(o => o.mode === 'walk'); }   // no road where the user stands: on foot
   const idOf = o => o.lines.join() + '@' + o.start;
   function pickMode() { const like = options.findIndex(o => o.mode === load('mode', '')); chosen = like >= 0 ? like : Math.max(0, options.findIndex(o => o.mode === 'walk' || o.mode === 'shuttle')); }
-  $('time').addEventListener('change', () => { when = null; exam = false; });
-  for (const id of ['time', 'pace', 'nosteps']) $(id).addEventListener('change', () => { save('pace', $('pace').value); save('steps', $('nosteps').checked); changed(); });
-  $('time').onclick = () => { if (matchMedia('(pointer:fine)').matches) try { $('time').showPicker?.(); } catch {} };
+  for (const id of ['pace', 'nosteps']) $(id).addEventListener('change', () => { save('pace', $('pace').value); save('steps', $('nosteps').checked); changed(); });
+  /* when to set out or to arrive */
+  let whenKind = 'by';                                                         // in the form: now, go or by
+  function drawWhen() { $('wkind').replaceChildren(...[['now', T`יציאה עכשיו`], ['go', T`יציאה ב…`], ['by', T`להגיע עד…`]].map(([k, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { whenKind = k; drawWhen(); $('wkind').children[['now', 'go', 'by'].indexOf(k)].focus(); } }); b.setAttribute('aria-pressed', k === whenKind); return b; })); $('wfields').hidden = whenKind === 'now'; $('wwarn').hidden = true; }
+  function openWhen() {
+    const t = (Math.floor(E.israel().min / 30) + 2) * 30; whenKind = hour && goAt ? 'go' : 'by'; $('date').min = today(); $('date').value = when ?? dayIn(t >= 1440 ? 1 : 0); $('time').value = hour || clock(t % 1440);
+    $('when').hidden = false; history.pushState({ when: 1 }, ''); drawWhen(); $('wkind').children[whenKind === 'go' ? 1 : 2].focus();
+  }
+  function shutWhen() { $('when').hidden = true; $('timebox').focus(); }
+  $('timebox').onclick = openWhen; $('wback').onclick = () => history.back(); $('when').onkeydown = e => { if (e.key === 'Escape') history.back(); };
+  $('wf').onsubmit = e => {
+    e.preventDefault(); const d = $('date').value, t = $('time').value, miss = whenKind === 'now' ? '' : !d ? T`צריך לבחור תאריך.` : !t ? T`צריך לבחור שעה.` : epoch(d, t) < minuteNow() ? T`השעה הזו כבר עברה. אפשר לבחור תאריך או שעה מאוחרים יותר.` : '';
+    $('wwarn').textContent = miss; $('wwarn').hidden = !miss; if (miss) return;
+    if (whenKind === 'now') noTime(); else { if (d !== when || t !== hour || whenKind === 'go') exam = false; when = d; hour = t; goAt = whenKind === 'go'; } busPick = null; changed(); history.back();
+  };
+  const dateText = iso => iso === today() ? '' : iso === dayIn(1) ? T`מחר` : `${+iso.slice(8)}.${+iso.slice(5, 7)}`, whenText = () => [dateText(when), hour].filter(Boolean).join(' ');
+  const timeLink = () => hour ? [el('button', { className: 'link', type: 'button', textContent: goAt ? T`ביטול שעת היציאה` : T`ביטול שעת ההגעה`, onclick: () => { noTime(); changed(); } })] : [];
   const NAME = { walk: T`ברגל`, shuttle: T`שאטל`, bike: T`אופניים`, ebike: T`אופניים חשמליים`, scooter: T`קורקינט` };
   const DAYS = [T`יום א׳`, T`יום ב׳`, T`יום ג׳`, T`יום ד׳`, T`יום ה׳`, T`יום ו׳`, T`שבת`], dayOf = (dow, wait, now) => wait < 1440 - now.min ? T`היום` : wait < 2880 - now.min ? T`מחר` : DAYS[dow] + (wait > 8640 - now.min ? ' ' + new Date(Date.now() + wait * 6e4).toLocaleDateString('en-GB', { timeZone: 'Asia/Jerusalem', day: 'numeric', month: 'numeric' }) : '');
 
@@ -296,7 +315,7 @@
     const list = E.plan(from, n.place, { at: { dow: n.d, min: Math.max(0, n.m - 20) }, planned: n.wait > 40, pace: +$('pace').value, noSteps: $('nosteps').checked }), o = list.find(o => o.mode === load('mode', '')) ?? list.find(o => o.mode === 'walk'); if (!o) return null;
     return { at: n.m - o.total - extra, wait: n.wait - o.total - extra, from, o };
   }
-  function toClass(n) { if (!sel.from) sel.from = byId(load('usual', null)) ?? null; if (sel.from?.id === n.place.id) sel.from = null; sel.to = n.place; room = n.c.room; when = n.exam ? n.c.date : n.d; exam = !!n.exam; lotPick = busPick = null; roadPick = 0; avoid.clear(); $('time').value = n.c.time; note = ''; peek = null; if (tab !== 'go') setTab('go'); changed(); }
+  function toClass(n) { if (!sel.from) sel.from = byId(load('usual', null)) ?? null; if (sel.from?.id === n.place.id) sel.from = null; sel.to = n.place; room = n.c.room; when = n.exam ? n.c.date : dayIn(Math.floor((n.wait + n.now.min) / 1440)); goAt = false; exam = !!n.exam; lotPick = busPick = null; roadPick = 0; avoid.clear(); hour = n.c.time; note = ''; peek = null; if (tab !== 'go') setTab('go'); changed(); }
   const whereIs = (p, r) => `${brief(p.label)}${r ? T`, חדר ${r}` : ''}`;
   function classCard(n) {
     const l = leaveAt(n), late = l && l.wait < 0;
@@ -352,16 +371,16 @@
     const { now, target } = lastPlan, v = el('h2'), sub = el('p', { className: 'sub' }); if (!o) return [el('h2', { textContent: lastPlan.foot?.wait ? T`מחשב…` : T`לא נמצא מסלול` }), farModes()];
     if (target) { const go = target.min - o.total - extraMin(); v.textContent = target.wait < o.total ? T`איחור של כ-${long(o.total - target.wait)}` : target.wait - o.total < extraMin() ? T`לצאת עכשיו` : target.tomorrow ? T`${dayOf(target.dow, target.wait, now)}, לצאת עד ${clock(go)}` : T`לצאת עד ${clock(go)}`; if (target.wait < o.total) v.className = 'late'; } else v.textContent = T`הגעה ב-${clock(now.min + o.total)}`; sub.textContent = km(o.legs[0].meters);
     return [v, sub, farModes(), ...(lastPlan.noRoad ? [el('p', { className: 'warn', textContent: T`לא נמצא כביש ליד נקודת המוצא, ולכן המסלול הוא ברגל.` })] : []), ...(globalThis.Street ? [el('button', { className: 'act main', id: 'street', type: 'button', textContent: T`ניווט ברגל`, onclick: () => openStreet() })] : []),
-      el('ol', { id: 'steps' }, el('li', { className: 'walk' }, el('b', { textContent: T`ללכת אל ${sel.to.label}` }), el('span', { className: 't', textContent: long(o.total) }), el('span', { className: 'sub', textContent: T`כניסה דרך ${o.gate.name}` }))), hint(T`המסלול והמפה: © OpenStreetMap, שירות המסלולים של FOSSGIS. נקודת המוצא נשלחת אליו לצורך החישוב.`)];
+      el('ol', { id: 'steps' }, el('li', { className: 'walk' }, el('b', { textContent: T`ללכת אל ${sel.to.label}` }), el('span', { className: 't', textContent: long(o.total) }), el('span', { className: 'sub', textContent: T`כניסה דרך ${o.gate.name}` }))), ...timeLink(), hint(T`המסלול והמפה: © OpenStreetMap, שירות המסלולים של FOSSGIS. נקודת המוצא נשלחת אליו לצורך החישוב.`)];
   }
   const hm = t => clock(E.israel(new Date(t)).min), dayAt = t => { const now = E.israel(), wait = (t - minuteNow()) / MINUTE; return wait < 1440 - now.min ? '' : dayOf(E.israel(new Date(t)).dow, wait, now); };   // '' today, else the day
   function busTrip(o) {
-    const { target, bus, soon } = lastPlan; if (!o) return [el('h2', { textContent: bus.wait ? T`מחפש אוטובוסים…` : T`לא נמצאה נסיעה` }), farModes(), ...(bus.wait ? [] : [hint(bus.fail ? T`אין תשובה משירות התחבורה הציבורית. כדאי לבדוק את האינטרנט.` : T`אין נסיעה מתאימה בשעה הזו. בשבת ובערבי חג רוב הקווים לא פועלים.`), el('button', { className: 'link', type: 'button', textContent: T`לנסות שוב`, onclick: () => { transits.clear(); changed(); } })]), ...newsPart(null, soon)];
+    const { target, dep, bus, soon } = lastPlan, base = minuteNow() + (dep?.wait ?? 0) * MINUTE; if (!o) return [el('h2', { textContent: bus.wait ? T`מחפש אוטובוסים…` : T`לא נמצאה נסיעה` }), farModes(), ...(bus.wait ? [] : [hint(bus.fail ? T`אין תשובה משירות התחבורה הציבורית. כדאי לבדוק את האינטרנט.` : T`אין נסיעה מתאימה בשעה הזו. בשבת ובערבי חג רוב הקווים לא פועלים.`), ...(!bus.fail && hour && daysTo(when) > 14 ? [hint(T`ייתכן שלוח הזמנים לתאריך הזה עוד לא פורסם.`)] : []), el('button', { className: 'link', type: 'button', textContent: T`לנסות שוב`, onclick: () => { transits.clear(); changed(); } })]), ...newsPart(null, soon)];
     const extra = extraMin(), v = el('h2'), sub = el('p', { className: 'sub' }), out = [v, sub, farModes()], due = target && minuteNow() + target.wait * MINUTE, end = o.legs.at(-1), rides = o.legs.filter(l => l.kind === 'transit');
     if (due && o.finish > due) { v.className = 'late'; v.textContent = T`איחור של כ-${long((o.finish - due) / MINUTE)}`; sub.textContent = T`יציאה ב-${hm(o.start)}, הגעה ב-${hm(o.finish)}`; }
     else { v.textContent = dayAt(o.start) ? T`${dayAt(o.start)}, לצאת ב-${hm(o.start)}` : o.start - Date.now() < 2 * MINUTE ? T`לצאת עכשיו` : T`לצאת ב-${hm(o.start)}`; sub.textContent = T`הגעה ב-${hm(o.finish)}` + (due ? ', ' + T`${mins((due - o.finish) / MINUTE)} לפני הזמן` : ''); }
     const all = lastPlan.list.filter(x => x.mode === 'transit'), ways = all.filter((x, i) => all.findIndex(y => chain(y) === chain(x)) === i), same = all.filter(x => chain(x) === chain(o)), way = (x, t) => { const b = line({ type: x.legs.some(l => /RAIL/.test(l.mode)) ? 'train' : 'bus' }, t, [dayAt(x.start), T`יציאה ב-${hm(x.start)}, ${long(x.total)}`, x.lines.length > 1 ? T`החלפות: ${x.lines.length - 1}` : T`בלי החלפות`].filter(Boolean).join(', '), el('span', { className: 'e', textContent: hm(x.finish) }), () => { busPick = idOf(x); rechoose(); show(); fit(); }); b.setAttribute('aria-pressed', x === o); return b; };
-    if (!target && o.start - Date.now() > 90 * MINUTE) out.push(el('p', { className: 'warn', textContent: T`אין נסיעה קרובה יותר. בשבת ובחג רוב הקווים לא פועלים.` }));
+    if (!target && o.start - base > 90 * MINUTE) out.push(el('p', { className: 'warn', textContent: T`אין נסיעה קרובה יותר. בשבת ובחג רוב הקווים לא פועלים.` }));
     out.push(el('h3', { textContent: T`באיזו דרך?` }), ...ways.slice(0, 6).map(x => { const y = chain(x) === chain(o) ? o : x; return way(y, chain(y)); }), ...(bus.more ? [hint(T`מחפש גם דרך עם רכבת…`)] : bus.noTrain ? [hint(T`החיפוש של דרך עם רכבת לא הצליח. אפשר לנסות שוב בעוד דקה.`)] : []));
     const walkTo = o.legs[0]; if (globalThis.Street && walkTo.kind === 'walk' && !walkTo.final && walkTo.path.length > 1) out.push(el('button', { className: 'act main', type: 'button', textContent: T`ניווט ברגל לתחנה`, onclick: () => openStreet({ mode: 'walk', total: walkTo.min, legs: [walkTo] }, { ...o.legs[1].from, type: 'bus', label: o.legs[1].from.name }) }));
     const ol = el('ol', { id: 'steps' }), step = (k, a, t, s) => ol.append(el('li', { className: k }, el('b', { textContent: a }), el('span', { className: 't', textContent: t }), el('span', { className: 'sub', textContent: s })));
@@ -375,7 +394,7 @@
     out.push(ol); if (same.length > 1) out.push(el('h3', { textContent: T`שעות נוספות באותה דרך` }), ...same.filter(x => x !== o).slice(0, 4).map(x => way(x, T`יציאה ב-${hm(x.start)}`))); for (const t of rides.flatMap(l => l.notes)) out.push(el('p', { className: 'warn', textContent: t }));
     if (globalThis.Street) out.push(el('button', { className: 'act', id: 'street', type: 'button', textContent: T`מהתחנה לבניין, במבט ראשון`, onclick: () => { const q = rides.at(-1).to, known = C.around.bus.find(s => s.code === q.code); sel.from = known ? byId(known.id) : point(q.lat, q.lon); changed(); chosen = Math.max(0, options.findIndex(x => x.mode === 'walk')); if (options.length) openStreet(); } }));
     out.push(...newsPart(null, soon)); if (soon && concerns(null).length) out.push(hint(T`כשכביש חסום, אוטובוסים עשויים לשנות מסלול או להתעכב.`));
-    if (target) out.push(el('button', { className: 'link', type: 'button', textContent: T`ביטול שעת ההגעה`, onclick: () => { $('time').value = ''; when = null; exam = false; changed(); } }));
+    out.push(...timeLink());
     return [...out, hint(rides.some(l => l.live) ? T`חלק מהזמנים לפי מיקום האוטובוס בזמן אמת.` : T`הזמנים לפי לוח הזמנים, לא לפי מיקום האוטובוס.`), el('p', { className: 'hint' }, T`נקודת המוצא והיעד נשלחים לשירות התכנון החופשי Transitous.`, ' ', el('a', { href: 'https://transitous.org/sources', target: '_blank', rel: 'noopener', textContent: T`מקורות הנתונים` }))];
   }
   function carTrip(o) {
@@ -404,11 +423,15 @@
     const jam = load('jam', 'auto'); out.push(el('h3', { textContent: T`תוספת לעומסי תנועה` }), el('div', { className: 'seg' }, ...[['auto', T`אוטומטי`], [0, T`בלי`], [.25, '25%'], [.5, '50%'], [1, '100%']].map(([v, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { save('jam', v); changed(); } }); b.setAttribute('aria-pressed', jam === v); return b; })), hint(T`שירות המסלולים לא יודע על עומסים. התוספת האוטומטית היא הערכה לפי יום ושעה.`));
     if (note) out.push(el('p', { className: 'warn', textContent: note }));
     if (o.road.guide) { out.push(el('button', { className: 'link', type: 'button', textContent: turnsOpen ? T`הסתרת הוראות הנסיעה` : T`הוראות הנסיעה`, onclick: () => { turnsOpen = !turnsOpen; show(); } })); if (turnsOpen) out.push(el('ol', { className: 'turns' }, ...o.road.guide.steps.map((s, i, a) => el('li', {}, el('span', { textContent: driveText(s, T) }), el('span', { className: 'sub', textContent: km(s.at - (a[i - 1]?.at ?? 0)) }))))); }
-    if (target) out.push(el('button', { className: 'link', type: 'button', textContent: T`ביטול שעת ההגעה`, onclick: () => { $('time').value = ''; when = null; exam = false; changed(); } }));
+    out.push(...timeLink());
     return [...out, hint(T`המסלול והמפה: © OpenStreetMap, שירות המסלולים של FOSSGIS. נקודת המוצא נשלחת אליו לצורך החישוב.`)];
   }
   let turnsOpen = false; const lotEndText = lot => { const l = spaces({ ...lot, type: 'parking' }); return !l ? '' : T`${l.status === 'full' ? T`מלא` : T`${l.free} מקומות פנויים`}, נכון ל-${at(l)}`; };
   function trip() {
+    const out = tripParts(), d = lastPlan.dep; if (d && out[1]?.className === 'sub' && options[chosen]?.mode !== 'transit') out[1].textContent = `${dayOf(d.dow, d.wait, E.israel())}, ${T`יציאה ב-${clock(d.min)}`}. ${out[1].textContent}`;
+    return out;
+  }
+  function tripParts() {
     const { now, target, planned } = lastPlan, o = options[chosen];
     if (lastPlan.car) { const k = chosenFar(); return k === 'transit' ? busTrip(o) : k === 'walk' ? footTrip(o) : carTrip(o); }
     if (!o) return [el('h2', { textContent: T`לא נמצא מסלול` }), hint(T`ייתכן שהשער סגור בשעה הזו, או שאין דרך בלי מדרגות. אפשר לנסות נקודת מוצא אחרת.`)];
@@ -419,7 +442,7 @@
       else if (target.wait - slowest < extra) { v.textContent = T`לצאת עכשיו`; sub.textContent = T`הגעה ב-${clock(now.min + o.total)}`; }
       else { v.textContent = target.tomorrow ? T`${dayOf(target.dow, target.wait, now)}, לצאת עד ${clock(go)}` : T`לצאת עד ${clock(go)}`; sub.textContent = room ? T`כולל ${exam ? EXAM : MARGIN} דקות ספייר ו-2 דקות למציאת חדר ${room}` : sel.to.type === 'building' ? T`כולל ${exam ? EXAM : MARGIN} דקות ספייר, עד דלת הבניין` : T`כולל ${exam ? EXAM : MARGIN} דקות ספייר`; if (o.mode === 'shuttle') more.push(hint(T`החישוב כולל המתנה של עד 7 דקות לשאטל.`)); }
     } else { v.textContent = T`הגעה ב-${clock(now.min + o.total)}`; sub.textContent = o.mode === 'shuttle' ? `${o.board.name} ← ${o.alight.name}, ${o.live ? T`לפי שאטל חי` : T`לפי תדירות`}` : T`${o.legs[0].meters} מ׳`; }
-    const runs = E.shuttleRuns(planned ? { dow: target.dow, min: target.min } : now), modes = el('div', { className: 'modes' }); out.push(modes);
+    const runs = E.shuttleRuns(target && planned ? { dow: target.dow, min: target.min } : now), modes = el('div', { className: 'modes' }); out.push(modes);
     for (const k of ['walk', 'shuttle', 'scooter', 'bike', 'ebike']) {
       const i = options.findIndex(p => p.mode === k), b = el('button', { className: 'mode', type: 'button', disabled: i < 0, onclick: () => { chosen = i; save('mode', k); show(); fit(); } }, i < 0 ? el('b', { textContent: k === 'shuttle' && !runs ? T`לא פועל` : T`לא עוזר` }) : el('b', {}, String(Math.max(1, Math.round(options[i].total))), el('small', { textContent: T` דק׳` })), el('span', { textContent: NAME[k] }));
       b.setAttribute('aria-pressed', i >= 0 && i === chosen); modes.append(b);
@@ -437,7 +460,7 @@
       if (l.kind === 'bike' || l.kind === 'ebike') step('bike', T`לרכוב אל ${sel.to.label}`, mins(l.min), T`${l.meters} מ׳`);
     }
     out.push(ol, ...more);
-    if (target) out.push(el('button', { className: 'link', type: 'button', textContent: T`ביטול שעת ההגעה`, onclick: () => { $('time').value = ''; changed(); } }));
+    out.push(...timeLink());
     { const speed = { scooter: [17, 9], bike: [13, 8], ebike: [18, 10] }[o.mode]; if (speed) out.push(hint(T`לפי מהירות ממוצעת של ${speed[0]} קמ״ש בכביש ו-${speed[1]} קמ״ש בשבילים, כולל עד חצי דקה לקשירה. כדאי לבדוק מה כללי הרכיבה בקמפוס.`)); }
     if (o.outside) out.push(hint(T`כ-${o.outside} מ׳ מהדרך הם מחוץ לקמפוס. החלק הזה הוא הערכה.`));
     for (const p of [sel.from, sel.to]) if (p.type === 'point' && !o.outside) { const d = E.offPath(p); if (d > 20) out.push(hint(T`הנקודה במרחק כ-${Math.round(d)} מ׳ מהשביל הקרוב.`)); }
@@ -482,7 +505,7 @@
       ...(LANG === 'he' ? [] : [hint(T`התרגום אוטומטי ועדיין לא נבדק על ידי דובר השפה.`)]),
       el('p', { className: 'hint' }, T`גרסה ${C.version}. אפליקציה לא רשמית. שעות השערים לפי אתר האוניברסיטה, ינואר 2027, בלי חגים ומועדים מיוחדים.`),
       el('p', { className: 'hint' }, el('a', { href: 'https://github.com/popshark1/biu-nav', target: '_blank', rel: 'noopener', textContent: T`קוד המקור ודיווח על בעיות` })),
-      hint(T`הקולות נוצרו במחשב בעזרת Piper: עברית ואמהרית בקול Jirka (CC0), אנגלית בקול LJ Speech, ערבית בקול Dii של OpenVoiceOS ו-TigreGotico (CC BY-NC-SA 4.0). ההקלטות באמהרית לא נבדקו.`),
+      hint(T`הקולות נוצרו במחשב: עברית בעזרת BlueTTS, והשאר בעזרת Piper: אנגלית בקול LJ Speech, ערבית בקול Dii של OpenVoiceOS ו-TigreGotico (CC BY-NC-SA 4.0), אמהרית בקול Jirka (CC0). ההקלטות באמהרית לא נבדקו.`),
       el('p', { className: 'hint' }, T`המפה מצוירת לפי נתוני OpenStreetMap. העצים, הגגות וגובה המבנים הם להמחשה.`, ' ', el('a', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener', textContent: '© OpenStreetMap' }))];
   }
   async function readAloud() {
@@ -495,7 +518,7 @@
   function show() {
     document.body.classList.toggle('home', !sel.to);
     for (const [k, t] of [['from', T`מאיפה יוצאים?`], ['to', T`לאיזה בניין או כיתה?`]]) { $(k).lastElementChild.textContent = k === 'to' && sel.to ? whereIs(sel.to, room) : brief(sel[k]?.label ?? t); $(k).classList.toggle('empty', !sel[k]); }
-    $('timetext').textContent = $('time').value ? T`להגיע עד ${$('time').value}` : T`להגיע עד…`; $('timebox').classList.toggle('on', !!$('time').value);
+    $('timetext').textContent = !hour ? T`יציאה עכשיו` : goAt ? T`לצאת ב-${whenText()}` : T`להגיע עד ${whenText()}`; $('timebox').classList.toggle('on', !!hour);
     $('pacetext').textContent = $('pace').selectedOptions[0].textContent; $('stepbox').classList.toggle('on', $('nosteps').checked);
     for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.tab === tab);
     fill($('body'), tab === 'mine' ? mine() : tab === 'set' ? settings() : tab === 'in' ? entrances() : peek ? card(peek) : !sel.to ? home() : !sel.from ? needStart() : trip());
@@ -641,7 +664,7 @@
     if (Date.now() - lastTouch < 10000 || document.hidden) return;
     if (car) return;
     if (fp) { if (fp.look || fp.tilt) { fp.look = fp.tilt = 0; label(); } return; }
-    if (!astray || ptr.size || !$('find').hidden || !$('edit').hidden) return; astray = false;
+    if (!astray || ptr.size || !$('find').hidden || !$('edit').hidden || !$('when').hidden) return; astray = false;
     glide(() => peek ? centre(peek) : tab === 'go' && sel.to ? fit() : me && $('gps').classList.contains('on') ? centre(me) : start());
   }, 500);
   m.onpointerdown = e => { if (!ptr.size) moved = false; ptr.set(e.pointerId, [e.clientX, e.clientY]); };

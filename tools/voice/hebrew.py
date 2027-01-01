@@ -2,7 +2,7 @@
 ONE=['ˈefes','axˈat','ʃtˈajim','ʃalˈoʃ','ˈarba','xamˈeʃ','ʃˈeʃ','ʃˈeva','ʃmˈone','tˈeʃa']
 TEEN=['ˈeser','axˈat esrˈe','ʃtˈeim esrˈe','ʃlˈoʃ esrˈe','ˈarba esrˈe','xamˈeʃ esrˈe','ʃˈeʃ esrˈe','ʃvˈa esrˈe','ʃmonˈe esrˈe','tʃˈa esrˈe']
 TENS=[0,0,'esrˈim','ʃloʃˈim','arbaˈim','xamiʃˈim','ʃiʃˈim','ʃivˈim','ʃmonˈim','tiʃˈim']
-HUND=[0,'mˈea','matˈaim','ʃlˈoʃ meˈot','ˈarba meˈot','xamˈeʃ meˈot','ʃˈeʃ meˈot','ʃvˈa meˈot','ʃmonˈe meˈot','tʃˈa meˈot']
+HUND=[0,'mˈea','matˈajim','ʃlˈoʃ meˈot','ˈarba meˈot','xamˈeʃ meˈot','ʃˈeʃ meˈot','ʃvˈa meˈot','ʃmonˈe meˈot','tʃˈa meˈot']
 ORD=[0,'riʃonˈa','ʃnijˈa','ʃliʃˈit','reviˈit','xamiʃˈit','ʃiʃˈit','ʃviˈit','ʃminˈit']
 def num(n):
     p=[]; n0=n
@@ -15,7 +15,7 @@ def num(n):
     return ' '.join(p)
 def metres(n): return ('asarˈa' if n==10 else num(n))+' mˈetrim'
 def km(s):
-    a,_,b=s.partition('.'); M={'1':'ˈexad','2':'ʃnˈajim','3':'ʃloʃˈa','4':'arbaˈa','5':'xamiʃˈa'}
+    a,_,b=s.partition('.'); M={'1':'exˈad','2':'ʃnˈajim','3':'ʃloʃˈa','4':'arbaˈa','5':'xamiʃˈa'}
     if s=='1': return 'kilomˈeter'
     if s=='2': return 'ʃnˈei kilomˈetrim'
     return M[a]+(' nekudˈa '+ONE[int(b)] if b else '')+' kilomˈetrim'

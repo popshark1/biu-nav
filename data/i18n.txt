@@ -538,7 +538,7 @@
 חניון פנימי ליד כלכלה | Internal car park by Economics | موقف داخلي قرب الاقتصاد | በኢኮኖሚክስ አጠገብ የውስጥ ፓርኪንግ
 בתוך הקמפוס, ליד בניין 504 | Inside the campus, by building 504 | داخل الحرم، قرب المبنى 504 | በካምፓሱ ውስጥ፣ በሕንፃ 504 አጠገብ
 הגדרות | Settings | الإعدادات | ቅንብሮች
-הקולות נוצרו במחשב בעזרת Piper: עברית ואמהרית בקול Jirka (CC0), אנגלית בקול LJ Speech, ערבית בקול Dii של OpenVoiceOS ו-TigreGotico (CC BY-NC-SA 4.0). ההקלטות באמהרית לא נבדקו. | The voices are computer-made with Piper: Hebrew and Amharic use the Jirka voice (CC0), English uses LJ Speech, Arabic uses the Dii voice by OpenVoiceOS and TigreGotico (CC BY-NC-SA 4.0). The Amharic recordings have not been checked. | الأصوات مولّدة بالحاسوب باستخدام Piper: العبرية والأمهرية بصوت Jirka (CC0)، الإنجليزية بصوت LJ Speech، والعربية بصوت Dii من OpenVoiceOS وTigreGotico (CC BY-NC-SA 4.0). لم تُراجَع التسجيلات الأمهرية. | ድምፆቹ በPiper በኮምፒውተር የተሠሩ ናቸው፦ ዕብራይስጥና አማርኛ በJirka ድምፅ (CC0)፣ እንግሊዝኛ በLJ Speech፣ ዐረብኛ በOpenVoiceOS እና TigreGotico Dii ድምፅ (CC BY-NC-SA 4.0)። የአማርኛ ቅጂዎች አልተመረመሩም።
+הקולות נוצרו במחשב: עברית בעזרת BlueTTS, והשאר בעזרת Piper: אנגלית בקול LJ Speech, ערבית בקול Dii של OpenVoiceOS ו-TigreGotico (CC BY-NC-SA 4.0), אמהרית בקול Jirka (CC0). ההקלטות באמהרית לא נבדקו. | The voices are computer-made: Hebrew with BlueTTS, the others with Piper: English uses LJ Speech, Arabic uses the Dii voice by OpenVoiceOS and TigreGotico (CC BY-NC-SA 4.0), Amharic uses the Jirka voice (CC0). The Amharic recordings were not checked. | الأصوات مُنشأة بالحاسوب: العبرية بواسطة BlueTTS، والبقية بواسطة Piper: الإنجليزية بصوت LJ Speech، والعربية بصوت Dii من OpenVoiceOS وTigreGotico ‏(CC BY-NC-SA 4.0)، والأمهرية بصوت Jirka ‏(CC0). لم تُراجَع التسجيلات الأمهرية. | ድምፆቹ በኮምፒውተር የተሠሩ ናቸው፦ ዕብራይስጥ በ BlueTTS፣ ሌሎቹ በ Piper፦ እንግሊዝኛ በ LJ Speech፣ ዓረብኛ በ OpenVoiceOS እና TigreGotico የ Dii ድምፅ (CC BY-NC-SA 4.0)፣ አማርኛ በ Jirka ድምፅ (CC0)። የአማርኛ ቅጂዎቹ አልተመረመሩም።
 קוד המקור ודיווח על בעיות | Source code and reporting problems | الشيفرة المصدرية والإبلاغ عن مشكلات | የምንጭ ኮድና ችግር ማሳወቂያ
 # 3.3.0
 רכבת | Train | قطار | ባቡር
@@ -562,3 +562,11 @@
 ללכת אל הכביש | Walk to the road | السير إلى الشارع | ወደ መንገዱ ይሂዱ
 נותרו {0} | {0} left | بقي {0} | {0} ቀርቷል
 אין נסיעה קרובה יותר. בשבת ובחג רוב הקווים לא פועלים. | There is no earlier trip. Most lines do not run on Saturdays and holidays. | لا توجد رحلة أقرب. معظم الخطوط لا تعمل أيام السبت والأعياد. | ከዚህ የቀደመ ጉዞ የለም። ቅዳሜና በበዓል አብዛኞቹ መስመሮች አይሠሩም።
+מתי? | When? | متى؟ | መቼ?
+שעה | Time | الساعة | ሰዓት
+אישור | OK | موافق | እሺ
+יציאה עכשיו | Leave now | الانطلاق الآن | አሁን መነሳት
+יציאה ב… | Leave at… | الانطلاق في… | መነሻ በ…
+ביטול שעת היציאה | Clear the departure time | إلغاء وقت الانطلاق | የመነሻ ሰዓቱን ሰርዝ
+השעה הזו כבר עברה. אפשר לבחור תאריך או שעה מאוחרים יותר. | This time has passed. Choose a later date or time. | هذا الوقت قد مضى. يمكن اختيار تاريخ أو ساعة لاحقة. | ይህ ሰዓት አልፏል። የሚቀጥል ቀን ወይም ሰዓት ይምረጡ።
+ייתכן שלוח הזמנים לתאריך הזה עוד לא פורסם. | The timetable for this date may not have been published yet. | ربما لم يُنشر جدول المواعيد لهذا التاريخ بعد. | የዚህ ቀን የጊዜ ሰሌዳ ገና ላይታተም ይችላል።
