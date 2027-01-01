@@ -9,6 +9,14 @@
   const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
   const svg = (t, a, text) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
   const clock = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+  /** A time of day, always 00:00-23:59 whatever the language of the phone. Used like an input: value is '08:30', or '' when not chosen. */
+  for (const box of document.querySelectorAll('.clock')) {
+    const two = n => String(n).padStart(2, '0'), list = (name, max, step) => { const s = el('select', { ariaLabel: name }); s.append(new Option('--', ''), ...Array.from({ length: max / step }, (_, i) => new Option(two(i * step), two(i * step)))); return s; };
+    const h = list(T`שעה`, 24, 1), m = list(T`דקות`, 60, 5); box.append(h, ':', m);
+    h.onchange = () => { if (!h.value) m.value = ''; else if (!m.value) m.value = '00'; };
+    Object.defineProperty(box, 'value', { get: () => h.value && m.value ? h.value + ':' + m.value : '', set: v => {
+      const [a = '', b = ''] = (v || '').split(':'); if (b && ![...m.options].some(o => o.value === b)) m.add(new Option(b, b), [...m.options].find(o => o.value > b)); h.value = a; m.value = b; } });   // a minute between the fives, saved earlier
+  }
   const mins = m => { const n = Math.max(1, Math.round(m)); return n === 1 ? T`דקה` : n === 2 ? T`2 דקות` : T`${n} דקות`; };
   const short = n => String(n).split('-').at(-1);
 
@@ -97,7 +105,7 @@
   const recent = () => load('recent', []).map(byId).filter(Boolean).map(p => p.type === 'point' ? point(p.lat, p.lon) : p);
   function search() {
     let text = $('q').value.trim().toLowerCase().replace(/^(בניין|building|مبنى|ሕንፃ)\s*/, ''); const spot = E.parsePoint(text), inRoom = text.match(/^(\d{3,4}[abאב]?)\s*(?:[/\-,]|\s(?:חדר|כיתה|אולם|room|hall|قاعة|غرفة|ክፍል))\s*(\S.*)$/); let roomText = ''; if (!spot && inRoom) { text = inRoom[1]; roomText = inRoom[2]; }
-    const words = text.split(/\s+/).filter(Boolean), other = sel[asking === 'to' ? 'from' : 'to'];
+    const words = text.split(/\s+/).filter(Boolean), other = asking === 'to' ? sel.from : asking === 'from' ? sel.to : null;
     hits = PLACES.filter(p => p.id !== other?.id && (!kind || (SAME[p.type] ?? p.type) === kind)).filter(p => words.every(w => p.find.toLowerCase().includes(w)));
     const wide_ = asking === 'from' || asking === 'usual', fits = spot && (wide_ || isNear(spot));
     pickFirst = () => spot ? fits && pick(point(spot.lat, spot.lon)) : hits[cur] ? pick(hits[cur]) : wide_ && text.length > 1 && geocode();
@@ -279,8 +287,10 @@
   /* when to set out or to arrive */
   let whenKind = 'by';                                                         // in the form: now, go or by
   function drawWhen() { $('wkind').replaceChildren(...[['now', T`יציאה עכשיו`], ['go', T`יציאה ב…`], ['by', T`להגיע עד…`]].map(([k, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { whenKind = k; drawWhen(); $('wkind').children[['now', 'go', 'by'].indexOf(k)].focus(); } }); b.setAttribute('aria-pressed', k === whenKind); return b; })); $('wfields').hidden = whenKind === 'now'; $('wwarn').hidden = true; }
+  /** The day in words and the date as day.month.year: the browser may write it the American way. */
+  const sayDate = id => { const v = $(id).value; $(id + 'text').textContent = v ? `${DAYS[dowOf(v)]}, ${+v.slice(8)}.${+v.slice(5, 7)}.${v.slice(0, 4)}` : ''; }; for (const id of ['date', 'cdate']) $(id).oninput = () => sayDate(id);
   function openWhen() {
-    const t = (Math.floor(E.israel().min / 30) + 2) * 30; whenKind = hour && goAt ? 'go' : 'by'; $('date').min = today(); $('date').value = when ?? dayIn(t >= 1440 ? 1 : 0); $('time').value = hour || clock(t % 1440);
+    const t = (Math.floor(E.israel().min / 30) + 2) * 30; whenKind = hour && goAt ? 'go' : 'by'; $('date').min = today(); $('date').value = when ?? dayIn(t >= 1440 ? 1 : 0); $('time').value = hour || clock(t % 1440); sayDate('date');
     $('when').hidden = false; history.pushState({ when: 1 }, ''); drawWhen(); $('wkind').children[whenKind === 'go' ? 1 : 2].focus();
   }
   function shutWhen() { $('when').hidden = true; $('timebox').focus(); }
@@ -335,7 +345,7 @@
   }
   /* the form of one class */
   let draft = null;
-  function openEdit(c, isExam) { draft = c ? { ...c, days: [...c.days] } : { date: isExam ? today() : null, end: '', id: Date.now(), name: '', to: null, room: '', days: [E.israel().dow === 6 ? 0 : E.israel().dow], time: '' }; $('cname').value = draft.name; $('croom').value = draft.room; $('ctime').value = draft.time; { const x = !!draft.date; $('cdate').value = draft.date ?? ''; $('cdate').min = today(); $('cend').value = draft.end ?? ''; $('fdate').hidden = $('fend').hidden = !x; $('fdays').hidden = x; $('chead').textContent = x ? T`מבחן` : T`שיעור`; $('cwhat').textContent = x ? T`שם המבחן` : T`שם השיעור`; $('edit').setAttribute('aria-label', $('chead').textContent); } $('cdel').hidden = !c; $('cwarn').hidden = true; $('edit').hidden = false; history.pushState({ edit: 1 }, ''); drawEdit(); $('cname').focus(); }
+  function openEdit(c, isExam) { draft = c ? { ...c, days: [...c.days] } : { date: isExam ? today() : null, end: '', id: Date.now(), name: '', to: null, room: '', days: [E.israel().dow === 6 ? 0 : E.israel().dow], time: '' }; $('cname').value = draft.name; $('croom').value = draft.room; $('ctime').value = draft.time; { const x = !!draft.date; $('cdate').value = draft.date ?? ''; sayDate('cdate'); $('cdate').min = today(); $('cend').value = draft.end ?? ''; $('fdate').hidden = $('fend').hidden = !x; $('fdays').hidden = x; $('chead').textContent = x ? T`מבחן` : T`שיעור`; $('cwhat').textContent = x ? T`שם המבחן` : T`שם השיעור`; $('edit').setAttribute('aria-label', $('chead').textContent); } $('cdel').hidden = !c; $('cwarn').hidden = true; $('edit').hidden = false; history.pushState({ edit: 1 }, ''); drawEdit(); $('cname').focus(); }
   function shutEdit() { if ($('edit').hidden) return; $('edit').hidden = true; draft = null; show(); }
   function drawEdit() { $('cplace').textContent = draft.to ? brief(byId(draft.to).label) : T`בחירת בניין`; $('cdays').replaceChildren(...DAYS.slice(0, 6).map((d, i) => { const b = el('button', { type: 'button', textContent: d, onclick: () => { draft.days = draft.days.includes(i) ? draft.days.filter(x => x !== i) : [...draft.days, i].sort(); drawEdit(); } }); b.setAttribute('aria-pressed', draft.days.includes(i)); return b; })); }
   $('cplace').onclick = () => ask('class'); $('cback').onclick = () => history.back();
