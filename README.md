@@ -38,3 +38,10 @@
 - דיווחים על הדרכים: מבזקי ynet ו-וואלה, לשימוש לא מסחרי. מוצגות כותרות עם קישור למקור.
 - הקולות נוצרו עם [Piper](https://github.com/rhasspy/piper): עברית ואמהרית בקול cs_CZ-jirka (CC0) לפי הגייה שנכתבה ב-`tools/voice/hebrew.py`, אנגלית בקול LJ Speech (נחלת הכלל), ערבית בקול ar_JO-SA_dii של OpenVoiceOS ו-TigreGotico. הקבצים `public/voice-ar.*` ברישיון [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).
 - יצירת ההקלטות: `node tools/voice/clips.mjs` ואז `tools/voice/make.py`.
+
+## רישיון
+הקוד ברישיון MIT (`LICENSE`). הרישיון לא חל על חומרים של אחרים:
+- נתוני המפה ומה שנגזר מהם (`data/ways.txt`, `data/shapes.json`, `data/around.json`, `public/campus.js`): © תורמי OpenStreetMap, ODbL 1.0.
+- `public/voice-ar.*`: ‏CC BY-NC-SA 4.0.
+- הגופן Rubik בתוך `public/rubik.css`: ‏SIL Open Font License 1.1.
+- דוגמאות של תשובות משירותים חיצוניים (`src/*.sample.json`, `test/osrm.sample.json`) ו-`data/official.txt`: שייכות למקורות שלהן.
