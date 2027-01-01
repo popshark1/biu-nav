@@ -6,9 +6,9 @@
 משווה הליכה, שאטל+הליכה ואופניים מכל שער, חניון, תחנה או GPS אל כל בניין, ואומר מתי לצאת כדי להגיע בשעה מסוימת.
 
 ## מה יש כאן
-- `index.html` – הדף ש-GitHub Pages פותח: אותה אפליקציה, עם הקבצים שב-`public/`. נוצר ב-`npm run build`.
-- `download/biu-nav.apk` – אנדרואיד 7 ומעלה. עומד בפני עצמו: המפה והניתוב בתוך האפליקציה, השאטלים ישירות מאתר השאטלים.
-- `dist/biu-nav.html` – דף אחד שנפתח בכל דפדפן. זמני שאטל חיים רק אם אתר השאטלים מתיר גישה מדפים אחרים; אחרת לפי תדירות.
+- ‏`index.html` – הדף ש-GitHub Pages פותח: אותה אפליקציה, עם הקבצים שב-`public/`. נוצר ב-`npm run build`.
+- ‏`download/biu-nav.apk` – אנדרואיד 7 ומעלה. עומד בפני עצמו: המפה והניתוב בתוך האפליקציה, השאטלים ישירות מאתר השאטלים.
+- ‏`dist/biu-nav.html` – דף אחד שנפתח בכל דפדפן. זמני שאטל חיים רק אם אתר השאטלים מתיר גישה מדפים אחרים; אחרת לפי תדירות.
 - שרת + אתר: `npm start` (Node 20+, בלי התקנות), http://127.0.0.1:8080. זמני שאטל חיים ו-API ב-`/api/v1/*` (מפרט: `/openapi.json`). הדגמה: `npm run demo`. בדיקות: `npm test`.
 
 ב-GitHub Pages אין נתונים חיים על שאטלים וחניונים, מאותה סיבה. מיקום בדפדפן דורש HTTPS.
@@ -17,7 +17,7 @@
 דף שנפתח כקובץ לא יכול לקרוא נתונים מאתר השאטלים. כדי שהדף יעבוד חי בכל טלפון, כולל אייפון, מעלים אותו ל-Cloudflare Workers (נדרש חשבון): `npx wrangler login` ואז `npx wrangler deploy` מתוך התיקייה. `src/worker.js` מגיש את הדף ומעביר את שלוש הבקשות לאתר השאטלים. שרת Node (`npm start`) עושה אותו דבר על מחשב או שרת משלך.
 
 ## בנייה
-`npm run build` יוצר את `public/campus.js` ואת הדף היחיד מתוך `data/ways.txt` והטבלאות ב-`scripts/build.py` (שם מעדכנים מבנים, שערים ושעות). `android/build.sh` בונה את ה-APK בלי Gradle. ה-APK נחתם במפתח `android/test.keystore`, שלא נמצא במאגר. בלעדיו הבנייה יוצרת מפתח חדש, ואז צריך להסיר את הגרסה הקודמת מהטלפון לפני ההתקנה.
+‏`npm run build` יוצר את `public/campus.js` ואת הדף היחיד מתוך `data/ways.txt` והטבלאות ב-`scripts/build.py` (שם מעדכנים מבנים, שערים ושעות). `android/build.sh` בונה את ה-APK בלי Gradle. ה-APK נחתם במפתח `android/test.keystore`, שלא נמצא במאגר. בלעדיו הבנייה יוצרת מפתח חדש, ואז צריך להסיר את הגרסה הקודמת מהטלפון לפני ההתקנה.
 
 ## חניונים
 המקור: `GetFacilityCounters` של מפעיל החניונים (IPI). `/api/v1/parking` מחזיר לכל חניון `free`, `capacity`, `status` ו-`updatedAt`. `counterValue` מפורש כמקומות פנויים לפי ספי המפעיל (8 ומעלה פנוי, 1 מלא) ומוגבל לקיבולת, כי המונה סוטה לפעמים מעליה. אם Node מחזיר `UNABLE_TO_VERIFY_LEAF_SIGNATURE`, חסרה בשרת שלהם תעודת ביניים: מורידים אותה ומריצים עם `NODE_EXTRA_CA_CERTS=file.pem`. לא מכבים את בדיקת התעודה.
@@ -33,7 +33,7 @@
 צורות המבנים, הגינות והרחובות ב-`data/shapes.json` נגזרו ממפת OpenStreetMap (© תורמי OpenStreetMap, ODbL). `public/street.js` מצייר מהן את המבט הראשון ב-WebGL. גובה המבנים הוא הערכה. הוראות הפנייה: `Engine.guide` ב-`public/engine.js`.
 
 ## גרסה 3
-`data/i18n.txt`: כל התרגומים. `data/around.json`: תחנות אוטובוס וחניה מחוץ לקמפוס. `public/map.webp`, `public/ground.webp`, `public/tree.webp`: התמונות של המפה הריאליסטית, שצוירו עם `tools/`.
+‏`data/i18n.txt`: כל התרגומים. `data/around.json`: תחנות אוטובוס וחניה מחוץ לקמפוס. `public/map.webp`, `public/ground.webp`, `public/tree.webp`: התמונות של המפה הריאליסטית, שצוירו עם `tools/`.
 
 ## גרסה 3.2: שירותים חיצוניים וקרדיטים
 - מפה, כתובות ומסלולי נסיעה: © תורמי [OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL), Nominatim, ושירות OSRM של FOSSGIS.
