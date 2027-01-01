@@ -1,3 +1,5 @@
+<div dir="rtl">
+
 # מדיניות פרטיות
 
 עודכן ב-1.1.2027
@@ -45,6 +47,8 @@
 - [הצהרת הפרטיות של GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
 - [פנייה דרך GitHub](https://github.com/popshark1/biu-nav/issues)
 - [Transitous](https://transitous.org/)
+
+</div>
 
 ---
 
