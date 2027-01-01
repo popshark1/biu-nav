@@ -618,3 +618,56 @@
 מעבר למפה | Switch to the map | الانتقال إلى الخريطة | ወደ ካርታ ቀይር
 ניווט | Navigation | التنقل | አሰሳ
 שמות רחובות ומספרי בתים | Street names and house numbers | أسماء الشوارع وأرقام البيوت | የመንገድ ስሞችና የቤት ቁጥሮች
+מקלט קרוב | Nearest shelter | أقرب ملجأ | ቅርብ መጠለያ
+מקלט | Shelter | ملجأ | መጠለያ
+מרחב מוגן | Protected room | غرفة محصّنة | የተጠበቀ ክፍል
+מיגון | Protection | الحماية | ጥበቃ
+מקלטים ומרחבים מוגנים | Shelters and protected rooms | الملاجئ والغرف المحصّنة | መጠለያዎችና የተጠበቁ ክፍሎች
+מקלטים ומרחבים מוגנים קרובים | Shelters and protected rooms nearby | ملاجئ وغرف محصّنة قريبة | ቅርብ ያሉ መጠለያዎችና የተጠበቁ ክፍሎች
+אין מקלט פתוח. המקום המוגן ביותר בבניין | No open shelter. The best protected place in the building | لا يوجد ملجأ مفتوح. أكثر مكان محمي في المبنى | ክፍት መጠለያ የለም። በሕንፃው ውስጥ በጣም የተጠበቀው ቦታ
+אין מקלט בבניין. | No shelter in this building. | لا يوجد ملجأ في المبنى. | በዚህ ሕንፃ ውስጥ መጠለያ የለም።
+{0} מקומות | {0} places | {0} أماكن | {0} ቦታዎች
+חדרים {0} | Rooms {0} | الغرف {0} | ክፍሎች {0}
+לפי הרשימה צריך שיפתחו אותו. ייתכן שהוא נעול. | According to the list, somebody has to open it. It may be locked. | بحسب القائمة يجب أن يفتحه شخص ما. قد يكون مقفلاً. | በዝርዝሩ መሠረት ሰው ሊከፍተው ይገባል። የተቆለፈ ሊሆን ይችላል።
+חלק מהחדרים עשויים להיות נעולים. | Some of the rooms may be locked. | قد تكون بعض الغرف مقفلة. | አንዳንድ ክፍሎች የተቆለፉ ሊሆኑ ይችላሉ።
+מיועד לילדי המעון. | For the children of the nursery. | مخصص لأطفال الحضانة. | ለመዋዕለ ሕፃናቱ ልጆች የተመደበ።
+הבניין לא מופיע ברשימת המקלטים של האוניברסיטה. | This building is not in the university's list of shelters. | المبنى غير مذكور في قائمة ملاجئ الجامعة. | ሕንፃው በዩኒቨርሲቲው የመጠለያዎች ዝርዝር ውስጥ የለም።
+מקומות נוספים לפי הרשימה: | Other places according to the list: | أماكن أخرى بحسب القائمة: | በዝርዝሩ መሠረት ሌሎች ቦታዎች፦
+לפי רשימת אגף התפעול של האוניברסיטה, אוקטובר 2023. ייתכן שהיו שינויים. בזמן אזעקה פועלים לפי הנחיות פיקוד העורף והשילוט במקום. | From the list of the university's operations division, October 2023. It may have changed. During a siren, follow the Home Front Command instructions and the signs on site. | بحسب قائمة قسم التشغيل في الجامعة، أكتوبر 2023. قد تكون هناك تغييرات. عند صفارات الإنذار اتبعوا تعليمات الجبهة الداخلية واللافتات في المكان. | በዩኒቨርሲቲው የሥራ ማስኬጃ ክፍል ዝርዝር መሠረት፣ ኦክቶበር 2023። ለውጦች ሊኖሩ ይችላሉ። ሳይረን ሲሰማ የሀገር ውስጥ ግንባር ዕዝ መመሪያዎችንና በቦታው ያሉ ምልክቶችን ይከተሉ።
+הרשימה הרשמית | The official list | القائمة الرسمية | ይፋዊው ዝርዝር
+פיקוד העורף | Home Front Command | الجبهة الداخلية | የሀገር ውስጥ ግንባር ዕዝ
+הקרובים למיקום שלך. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט. | Nearest to you. The time is to the building entrance, without going down to the shelter. | الأقرب إلى موقعك. الوقت حتى مدخل المبنى، دون النزول إلى الملجأ. | ለእርስዎ ቅርብ የሆኑ። ጊዜው እስከ ሕንፃው መግቢያ ነው፤ ወደ መጠለያው መውረድን አይጨምርም።
+הקרובים אל {0}. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט. | Nearest to {0}. The time is to the building entrance, without going down to the shelter. | الأقرب إلى {0}. الوقت حتى مدخل المبنى، دون النزول إلى الملجأ. | ለ{0} ቅርብ የሆኑ። ጊዜው እስከ ሕንፃው መግቢያ ነው፤ ወደ መጠለያው መውረድን አይጨምርም።
+ייתכן שנעולים | May be locked | قد تكون مقفلة | የተቆለፉ ሊሆኑ ይችላሉ
+כל השאר | All the others | كل الباقي | ሌሎች ሁሉ
+המיקום שלך מחוץ לקמפוס. זו הרשימה המלאה. | You are outside the campus. This is the full list. | موقعك خارج الحرم الجامعي. هذه هي القائمة الكاملة. | ከካምፓሱ ውጭ ነዎት። ይህ ሙሉው ዝርዝር ነው።
+בלי המיקום שלך זו הרשימה המלאה, לפי מספר בניין. אחרי אישור גישה למיקום יוצגו הקרובים ביותר. | Without your location, this is the full list by building number. Allow location access to see the nearest ones. | بدون موقعك هذه هي القائمة الكاملة بحسب رقم المبنى. بعد السماح بالوصول إلى الموقع ستظهر الأقرب. | ያለ እርስዎ አካባቢ ይህ በሕንፃ ቁጥር የተደረደረ ሙሉ ዝርዝር ነው። የአካባቢ መዳረሻ ከፈቀዱ በኋላ ቅርቦቹ ይታያሉ።
+ממ״ד חיצוני ליד הבניין | An outdoor protected room next to the building | غرفة محصّنة خارجية بجانب المبنى | ከሕንፃው አጠገብ ያለ የውጭ የተጠበቀ ክፍል
+קומת מרתף | Basement | طابق القبو | ምድር ቤት
+המסדרון הדרומי | The south corridor | الممر الجنوبي | ደቡባዊው ኮሪደር
+קומת מרתף, באגף הדרומי, מתחת לאזור המעלית | Basement, south wing, under the lift area | القبو، الجناح الجنوبي، تحت منطقة المصعد | ምድር ቤት፣ ደቡባዊ ክንፍ፣ ከሊፍቱ አካባቢ በታች
+בכל קומה | On each floor | في كل طابق | በእያንዳንዱ ፎቅ
+בכל הקומות | On all floors | في جميع الطوابق | በሁሉም ፎቆች
+מסדרון פנימי במרתף, רחוק מהמדרגות | Inner corridor in the basement, away from the stairs | ممر داخلي في القبو، بعيداً عن الدرج | በምድር ቤት ያለ የውስጥ ኮሪደር፣ ከደረጃው ርቆ
+קומת הכניסה | Entrance floor | طابق المدخل | የመግቢያ ፎቅ
+יש רמפה לכיסא גלגלים. | There is a wheelchair ramp. | يوجد منحدر للكراسي المتحركة. | የተሽከርካሪ ወንበር መወጣጫ አለ።
+האגף המערבי | The west wing | الجناح الغربي | ምዕራባዊ ክንፍ
+האגף הדרומי | The south wing | الجناح الجنوبي | ደቡባዊ ክንፍ
+המסדרון המזרחי בקומה התחתונה | The east corridor on the lower floor | الممر الشرقي في الطابق السفلي | በታችኛው ፎቅ ያለው ምሥራቃዊ ኮሪደር
+מסדרון הביניים במרתף הבניין הדרומי | The middle corridor in the basement of the south building | الممر الأوسط في قبو المبنى الجنوبي | በደቡባዊው ሕንፃ ምድር ቤት ያለው መካከለኛ ኮሪደር
+המקלט בבניין היה בשיפוץ לפי הרשימה. | The shelter in this building was under renovation, according to the list. | كان الملجأ في المبنى قيد الترميم بحسب القائمة. | በዝርዝሩ መሠረት በሕንፃው ያለው መጠለያ እድሳት ላይ ነበር።
+מסדרון המרתף, ליד המעלית | The basement corridor, next to the lift | ممر القبو، بجانب المصعد | የምድር ቤት ኮሪደር፣ ከሊፍቱ አጠገብ
+המתחם שמאחורי בית הכנסת | The area behind the synagogue | المنطقة خلف الكنيس | ከምኩራቡ በስተጀርባ ያለው ቦታ
+מרתף הספרייה | The library basement | قبو المكتبة | የቤተ መጻሕፍቱ ምድር ቤት
+הקומות התחתונות ומסדרון קומה 2- | The lower floors and the corridor on floor -2 | الطوابق السفلى وممر الطابق -2 | የታችኛው ፎቆችና የፎቅ -2 ኮሪደር
+אולם 063 והמסדרון הצמוד לו | Hall 063 and the corridor next to it | القاعة 063 والممر المجاور لها | አዳራሽ 063 እና አጠገቡ ያለው ኮሪደር
+מסדרון קומה 1 או מסדרון המרתף | The floor 1 corridor or the basement corridor | ممر الطابق 1 أو ممر القبو | የፎቅ 1 ኮሪደር ወይም የምድር ቤት ኮሪደር
+קומת קרקע, בצד הצפוני | Ground floor, north side | الطابق الأرضي، الجهة الشمالية | የመሬት ፎቅ፣ ሰሜናዊ ጎን
+מחסן הבטיחות | The safety storeroom | مخزن السلامة | የደህንነት መጋዘን
+יש מדרגה בכניסה. | There is a step at the entrance. | توجد درجة عند المدخل. | በመግቢያው ላይ ደረጃ አለ።
+המחסה התת-קרקעי באגף המזרחי | The underground cover in the east wing | المحتمى تحت الأرض في الجناح الشرقي | በምሥራቃዊ ክንፍ ያለው የከርሰ ምድር መከለያ
+ממ״מ במתחם 508–509, וממ״ד בדיקן הסטודנטים | A protected area in the 508–509 complex, and a protected room at the Dean of Students | مساحة محصّنة في مجمع 508–509، وغرفة محصّنة لدى عميد الطلبة | በ508–509 ግቢ የተጠበቀ ቦታ፣ እና በተማሪዎች ዲን የተጠበቀ ክፍል
+משרד IPI והמסדרון שלפניו | The IPI office and the corridor before it | مكتب IPI والممر الذي أمامه | የIPI ቢሮና ከፊቱ ያለው ኮሪደር
+המועדונים המסומנים ״מרחב מוגן״ | The club rooms marked "Club Shelter" | غرف النوادي التي عليها علامة "Club Shelter" | "Club Shelter" የሚል ምልክት ያላቸው የክበብ ክፍሎች
+המרתף, במדרגות שמאחורי המעלית המזרחית | The basement, by the stairs behind the east lift | القبو، عبر الدرج خلف المصعد الشرقي | ምድር ቤት፣ ከምሥራቃዊው ሊፍት በስተጀርባ ባለው ደረጃ
+המרתף של המבנה המערבי | The basement of the west structure | قبو المبنى الغربي | የምዕራባዊው ሕንፃ ምድር ቤት

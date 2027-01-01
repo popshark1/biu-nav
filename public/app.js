@@ -23,7 +23,7 @@
   for (const k of ['buildings', 'gates', 'parking']) for (const p of C[k]) { p.he = p.name; p.name = tr(p.name); if (p.where) { p.heWhere = p.where; p.where = tr(p.where); } }
   for (const s of [...C.stops, ...C.around.bus, ...C.around.lots, ...C.around.inner]) { s.he = s.name; s.name = tr(s.name); if (s.description) s.description = tr(s.description); if (s.where) s.where = tr(s.where); }
   const PLACES = [
-    ...C.buildings.map(b => ({ ...b, tag: b.num, label: T`בניין ${b.num}, ${b.name}`, find: `${b.num} ${b.he} ${b.name} ${b.words}` })),
+    ...C.buildings.map(b => ({ ...b, tag: b.num, label: T`בניין ${b.num}, ${b.name}`, find: `${b.num} ${b.he} ${b.name} ${b.words}${['shelter', 'room'].includes(C.shelters[b.id]?.kind) ? ` מקלט ממ"ד ממ״ד ממ"ק מרחב מוגן shelter ${T`מקלט`}` : ''}` })),
     ...C.gates.filter(g => g.foot).map(g => ({ ...g, label: g.name, find: `שער ${g.num} ${g.he} ${g.name}` })),
     ...C.parking.map(p => ({ ...p, label: p.name, find: `חניון חניה רכב ${p.he} ${p.heWhere} ${p.name} ${p.where} parking` })),
     ...C.stops.map(s => ({ ...s, id: 's' + s.id, type: 'stop', label: `${s.name}${s.description ? ', ' + s.description : ''}`, find: `שאטל shuttle ${s.he} ${s.name} ${s.description}` })),
@@ -34,7 +34,7 @@
   const sel = { from: null, to: null }, clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   let exam = false, tried = false, data = null, got = 0, options = [], chosen = 0, lastPlan = null, watch = null, me = null, tab = 'go', note = '', peek = null, room = '', when = null, hour = '', goAt = false;   // room: the classroom; when: the date, 2027-02-14; hour: 08:30, or '' for now; goAt: they are for setting out, not for arriving
   const calm = () => load('calm', false) || matchMedia('(prefers-reduced-motion:reduce)').matches, contrast = load('contrast', false), FS = load('size', 1);
-  const layers = { traffic: true, shuttle: false, photo: true, names: true, ...load('layers', {}) };
+  const layers = { traffic: true, shuttle: false, photo: true, names: true, shelters: true, ...load('layers', {}) };
 
   /* ---------- live data: our server, the Android wrapper, or the source itself ---------- */
   const SRC = 'https://biu.tracer.co.il/api', inApp = location.hostname === 'biunav.local', isFile = location.protocol === 'file:', isPages = !!document.querySelector('base');   // isPages: the public page, which has no live data
@@ -230,14 +230,14 @@
     let first = true;
     watch = navigator.geolocation.watchPosition(({ coords: c }) => {
       me = { id: 'me', type: 'me', label: T`המיקום שלי`, lat: c.latitude, lon: c.longitude, acc: c.accuracy };
-      if (!first) return draw();
+      if (!first) { if (safe && !(safeAt && E.dist(safeAt, me) < 15)) show(); return draw(); }
       first = false;
       if (E.dist(me, CENTRE) > 600000) { me = null; return fail(T`המיקום שלך רחוק מדי.`); }
       note = c.accuracy > 60 ? T`המיקום לא מדויק (כ-${Math.round(c.accuracy)} מ׳).` : '';
-      if (asStart) { sel.from = me; changed(); } else centre(me);
+      if (asStart) { sel.from = me; changed(); } else { if (safe) show(); centre(me); }
     }, e => (first || e.code === 1) && fail(T`אין גישה למיקום. אפשר לבחור נקודת מוצא מהרשימה.`), { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
   }
-  $('gps').onclick = () => gps(false);
+  $('gps').onclick = () => gps(false); $('safe').onclick = () => openSafe();
 
   /* ---------- plan ---------- */
   let lotPick = null, car = null;                                          // the car park the user chose; the drive under way
@@ -271,7 +271,7 @@
   function choose(key, p, inRoom = '') {
     if (key === 'class') { draft.to = isObj(p) ? p : p.id; if (inRoom) $('croom').value = inRoom; return drawEdit(); }
     if (key === 'usual') { save('usual', isObj(p) ? p : p.id); return show(); }
-    sel[key] = p; note = ''; peek = null; lotPick = busPick = null; roadPick = 0; avoid.clear(); if (key === 'from') stopGps();
+    sel[key] = p; safeTo = safe && key === 'to' ? p.id : key === 'to' ? null : safeTo; safe = false; note = ''; peek = null; lotPick = busPick = null; roadPick = 0; avoid.clear(); if (key === 'from') stopGps();
     if (key === 'to') { room = inRoom; if (exam) noTime(); save('recent', [isObj(p) ? p : p.id, ...load('recent', []).filter(x => (x.id ?? x) !== p.id)].slice(0, 6)); }
     if (tab !== 'go') setTab('go'); changed();
   }
@@ -334,7 +334,7 @@
   }
   function home() {
     const r = recent(), list = [...r, ...QUICK.map(n => byId(n))].filter((p, i, a) => p && a.findIndex(q => q.id === p.id) === i).slice(0, 6), n = coming()[0];
-    return [...(n ? [classCard(n)] : [el('h2', { textContent: T`להגיע בזמן לשיעור` }), el('button', { className: 'act main', type: 'button', textContent: T`הוספת שיעור`, onclick: () => openEdit() })]), el('h3', { textContent: r.length ? T`יעדים אחרונים ונפוצים` : T`יעדים נפוצים` }), el('div', { className: 'grid' }, ...list.map(p => el('button', { className: 'quick', type: 'button', onclick: () => choose('to', p) }, badge(p), el('span', { textContent: brief(title(p)).split(/[,،፣]/)[0] })))), hint(T`אפשר להקיש על כל מקום במפה ולנווט אליו.`), ...installPart(), hint(T`מה ששומרים כאן נשאר רק במכשיר הזה.`), legalLink()];
+    return [...(n ? [classCard(n)] : [el('h2', { textContent: T`להגיע בזמן לשיעור` }), el('button', { className: 'act main', type: 'button', textContent: T`הוספת שיעור`, onclick: () => openEdit() })]), el('h3', { textContent: r.length ? T`יעדים אחרונים ונפוצים` : T`יעדים נפוצים` }), el('div', { className: 'grid' }, ...list.map(p => el('button', { className: 'quick', type: 'button', onclick: () => choose('to', p) }, badge(p), el('span', { textContent: brief(title(p)).split(/[,،፣]/)[0] })))), safeButton(), hint(T`אפשר להקיש על כל מקום במפה ולנווט אליו.`), ...installPart(), hint(T`מה ששומרים כאן נשאר רק במכשיר הזה.`), legalLink()];
   }
   function mine() {
     const list = coming().filter((n, i, a) => a.findIndex(m => m.c.id === n.c.id) === i), u = byId(load('usual', null));
@@ -352,6 +352,28 @@
   $('ef').onsubmit = e => { e.preventDefault(); const c = { ...draft, name: $('cname').value.trim(), room: $('croom').value.trim(), time: $('ctime').value, ...(draft.date == null ? {} : { date: $('cdate').value, end: $('cend').value }) }, miss = !c.to ? T`צריך לבחור בניין.` : !c.time ? T`צריך לבחור שעה.` : c.date === '' ? T`צריך לבחור תאריך.` : c.date && c.end && c.end <= c.time ? T`שעת הסיום צריכה להיות אחרי ההתחלה.` : !c.date && !c.days.length ? T`צריך לבחור לפחות יום אחד.` : ''; $('cwarn').textContent = miss; $('cwarn').hidden = !miss; if (miss) return; save('classes', [...classes().filter(x => x.id !== c.id), c]); keep(); history.back(); };
   $('cdel').onclick = () => { save('classes', classes().filter(x => x.id !== draft.id)); history.back(); };
 
+  /* ---------- shelters and protected rooms, from the list of the university ---------- */
+  let safe = false, safeTo = null, safeAt = null, safeList = [];           // safe: the list is open; safeTo: the building that was chosen from it
+  const LISTED = 'https://tiful.biu.ac.il/sites/tiful/files/shared/240501_khrbvt_brzl_-_tvknyt_mqlvt_vmkhsvt_.pdf', isSafe = id => ['shelter', 'room'].includes(C.shelters[id]?.kind), shutIn = id => ['all', 'kids'].includes(C.shelters[id]?.lock);
+  const safeKind = s => s.kind === 'shelter' ? T`מקלט` : s.kind === 'room' ? T`מרחב מוגן` : T`אין מקלט פתוח. המקום המוגן ביותר בבניין`;
+  const safeLines = s => s.kind === 'none' ? [T`אין מקלט בבניין.`] : [[safeKind(s) + (s.where ? ': ' + I18N.lookup(LANG, s.where) : ''), s.places ? T`${s.places} מקומות` : ''].filter(Boolean).join(', '), s.rooms ? s.rooms.includes(',') ? T`חדרים ${s.rooms}` : T`חדר ${s.rooms}` : '', s.lock === 'all' ? T`לפי הרשימה צריך שיפתחו אותו. ייתכן שהוא נעול.` : s.lock === 'part' ? T`חלק מהחדרים עשויים להיות נעולים.` : s.lock === 'kids' ? T`מיועד לילדי המעון.` : '', s.note ? I18N.lookup(LANG, s.note) : ''].filter(Boolean);
+  function protection(p) {
+    const s = C.shelters[p.id], go = id => { const b = byId(id); return line(b, b.name, safeLines(C.shelters[id]).slice(0, 1), null, () => tap(b)); };
+    return [el('h3', { textContent: T`מיגון` }), ...(s ? safeLines(s) : [T`הבניין לא מופיע ברשימת המקלטים של האוניברסיטה.`]).map(t => el('p', { className: 'sub', textContent: t })), ...(s?.alt ? [hint(T`מקומות נוספים לפי הרשימה:`), ...s.alt.map(go)] : []), safeButton(), safeNote()];
+  }
+  const safeButton = () => el('button', { className: 'act wideb', type: 'button', textContent: T`מקלטים ומרחבים מוגנים קרובים`, onclick: openSafe });
+  const safeNote = () => el('p', { className: 'hint' }, T`לפי רשימת אגף התפעול של האוניברסיטה, אוקטובר 2023. ייתכן שהיו שינויים. בזמן אזעקה פועלים לפי הנחיות פיקוד העורף והשילוט במקום.`, ' ', el('a', { href: LISTED, target: '_blank', rel: 'noopener', textContent: T`הרשימה הרשמית` }), ', ', el('a', { href: 'https://www.oref.org.il', target: '_blank', rel: 'noopener', textContent: T`פיקוד העורף` }));
+  function openSafe() { if (tab !== 'go') setTab('go'); peek = null; safe = true; safeAt = null; show(); $('body').scrollTop = 0; size(1); draw(); if (me) centre(me); else gps(false); }
+  /** The buildings with a shelter or a protected room, by the walk to the door. */
+  function nearSafe() {
+    const here = [me, sel.from, sel.to].find(p => p && !far(p)), all = C.buildings.filter(b => isSafe(b.id) && b.id !== '210').map(b => byId(b.id));
+    if (here && !(safeAt && safeAt.id === here.id && E.dist(safeAt, here) < 15)) { safeAt = { ...here }; safeList = all.map(p => ({ p, min: p.id === here.id ? 0 : E.route(here, p, 'walk', { at: E.israel(), pace: +$('pace').value, noSteps: $('nosteps').checked })?.min })).filter(x => x.min != null).sort((a, b) => a.min - b.min); }
+    const row = ({ p, min }) => line(p, p.name, safeLines(C.shelters[p.id]), min == null ? null : el('span', { className: 'e', textContent: mins(Math.max(1, Math.ceil(min))) }), () => { if (min == null) return tap(p); if (here === sel.to) sel.from = sel.to; else sel.from = here; if (sel.from.id === p.id) { sel.from = null; return tap(p); } choose('to', p); const w = options.findIndex(o => o.mode === 'walk'); if (w >= 0) { chosen = w; show(); fit(); } });
+    const out = [el('h2', { textContent: T`מקלטים ומרחבים מוגנים` }), ...(note && here ? [el('p', { className: 'warn', textContent: note })] : [])];
+    if (here) { const open = safeList.filter(x => !shutIn(x.p.id)), shut = safeList.filter(x => shutIn(x.p.id)); out.push(el('p', { className: 'sub', textContent: here === me ? T`הקרובים למיקום שלך. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` : T`הקרובים אל ${brief(here.label)}. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` }), ...open.slice(0, 5).map(row), el('h3', { textContent: T`ייתכן שנעולים` }), ...shut.slice(0, 4).map(row), el('details', {}, el('summary', { textContent: T`כל השאר` }), ...[...open.slice(5), ...shut.slice(4)].map(row))); }
+    else out.push(hint(me ? T`המיקום שלך מחוץ לקמפוס. זו הרשימה המלאה.` : T`בלי המיקום שלך זו הרשימה המלאה, לפי מספר בניין. אחרי אישור גישה למיקום יוצגו הקרובים ביותר.`), ...all.map(p => row({ p })));
+    return [...out, safeNote(), el('button', { className: 'link', type: 'button', textContent: T`סגירה`, onclick: () => { safe = false; note = ''; show(); size(1); draw(); } })];
+  }
   function card(p) {                                                      // what was tapped on the map
     const now = E.israel(), sub = [], n = p.type === 'stop' && fresh() ? data.stops.find(s => 's' + s.id === p.id)?.next : null, l = spaces(p);
     if (p.type === 'building') sub.push(T`בניין ${p.num}${p.words && LANG === 'he' ? '. ' + p.words : ''}`);
@@ -359,7 +381,7 @@
     if (p.type === 'point') { const b = C.buildings.map(b => [E.dist(b, p), b]).sort((a, b) => a[0] - b[0])[0]; if (b[0] < 90) sub.push(T`ליד בניין ${b[1].num}, ${brief(b[1].name)}`); }
     if (p.type === 'gate') sub.push(E.gateOpen(p, now) ? T`פתוח עכשיו` : T`סגור עכשיו`); if (p.type === 'parking') sub.push(p.where, !l ? T`אין נתון על מקומות פנויים` : T`${l.status === 'full' ? T`מלא` : l.free + T` מקומות פנויים`}, נכון ל-${at(l)}`);
     if (p.type === 'stop') { if (p.description) sub.push(p.name); sub.push(n ? n.minutes ? T`שאטל בעוד ${n.minutes} דק׳` : T`שאטל עכשיו` : T`אין זמן הגעה כרגע`); }
-    return [el('h2', { textContent: p.type === 'building' ? p.name : p.type === 'stop' && p.description ? p.description : p.label }), ...sub.map(t => el('p', { className: 'sub', textContent: t })), el('div', { className: 'acts' }, el('button', { className: 'act main', type: 'button', textContent: T`ניווט לכאן`, onclick: () => { if (sel.from?.id === p.id) sel.from = null; choose('to', p); } }), el('button', { className: 'act', type: 'button', textContent: T`יציאה מכאן`, onclick: () => { if (sel.to?.id === p.id) sel.to = null; choose('from', p); } })), ...(['bus', 'lot'].includes(p.type) ? [el('p', { className: 'hint' }, el('a', { href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`, target: '_blank', rel: 'noopener', textContent: p.type === 'bus' ? T`קווים וזמנים ב-Google Maps` : T`פתיחה ב-Google Maps` }))] : []), el('button', { className: 'link', type: 'button', textContent: T`סגירה`, onclick: () => { peek = null; show(); size(1); draw(); } })];
+    return [el('h2', { textContent: p.type === 'building' ? p.name : p.type === 'stop' && p.description ? p.description : p.label }), ...sub.map(t => el('p', { className: 'sub', textContent: t })), el('div', { className: 'acts' }, el('button', { className: 'act main', type: 'button', textContent: T`ניווט לכאן`, onclick: () => { if (sel.from?.id === p.id) sel.from = null; choose('to', p); } }), el('button', { className: 'act', type: 'button', textContent: T`יציאה מכאן`, onclick: () => { if (sel.to?.id === p.id) sel.to = null; choose('from', p); } })), ...(p.type === 'building' ? protection(p) : []), ...(['bus', 'lot'].includes(p.type) ? [el('p', { className: 'hint' }, el('a', { href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`, target: '_blank', rel: 'noopener', textContent: p.type === 'bus' ? T`קווים וזמנים ב-Google Maps` : T`פתיחה ב-Google Maps` }))] : []), el('button', { className: 'link', type: 'button', textContent: T`סגירה`, onclick: () => { peek = null; show(); size(1); draw(); } })];
   }
   const stab = e => { if (moved) return; const r = m.getBoundingClientRect(), x = view.x + (e.clientX - r.left) * view.w / r.width, y = view.y + (e.clientY - r.top) * view.w / r.width, p = point(32.0755 - y / 100000, 34.839 + x / KX); if (isNear(p)) tap(p); };
   const tap = p => { if (moved) return; peek = p; if (tab !== 'go') { tab = 'go'; } show(); $('body').scrollTop = 0; size(1); draw(); };
@@ -457,6 +479,7 @@
       const i = options.findIndex(p => p.mode === k), b = el('button', { className: 'mode', type: 'button', disabled: i < 0, onclick: () => { chosen = i; save('mode', k); show(); fit(); } }, i < 0 ? el('b', { textContent: k === 'shuttle' && !runs ? T`לא פועל` : T`לא עוזר` }) : el('b', {}, String(Math.max(1, Math.round(options[i].total))), el('small', { textContent: T` דק׳` })), el('span', { textContent: NAME[k] }));
       b.setAttribute('aria-pressed', i >= 0 && i === chosen); modes.append(b);
     }
+    if (safeTo && safeTo === sel.to?.id) out.push(...safeLines(C.shelters[safeTo]).map(t => el('p', { className: 'sub', textContent: t })));
     out.push(el('div', { className: 'acts two' }, el('button', { className: 'act main', id: 'street', type: 'button', onclick: () => openStreet(undefined, null, 'eye') }, T`ניווט במבט ראשון`), el('button', { className: 'act', id: 'bymap', type: 'button', onclick: () => openStreet(undefined, null, 'map') }, T`ניווט במפה`)));
     for (const p of [sel.from, sel.to]) if (p.type === 'gate' && !E.gateOpen(p, now) && !planned) out.push(el('p', { className: 'warn', textContent: T`${p.name} סגור עכשיו.` }));
     for (const p of [sel.from, sel.to]) { const l = !planned && spaces(p); if (l) out.push(el('p', { className: l.status === 'free' ? 'hint' : 'warn', textContent: T`${p.name}: ${l.status === 'full' ? T`מלא` : l.status === 'few' ? T`כמעט מלא, ${l.free} פנויים` : T`${l.free} מקומות פנויים`}, נכון ל-${at(l)}` })); }
@@ -490,7 +513,7 @@
   }
   function entrances() {
     const now = E.israel();
-    return [el('h3', { textContent: T`שערים` }), ...C.gates.map(g => {
+    return [safeButton(), el('h3', { textContent: T`שערים` }), ...C.gates.map(g => {
       const open = g.foot && E.gateOpen(g, now), e = el('span', { className: 'e' + (open ? '' : ' bad'), textContent: open ? T`פתוח` : g.num === '1' ? T`רק לרכב` : T`סגור` });
       const h = g.num === '1' ? T`24 שעות, סגור בשבת` : !g.foot ? T`סגור בכל השעות` : g.week === 'all' ? T`פתוח תמיד` : [T`א׳–ה׳ ${hours(g.week)}`, T`שישי וערב חג ${hours(g.fri)}`];
       return line({ ...g, type: 'gate' }, g.name.replace(/^שער \d+ ?,? ?/, '') || g.name, h, e, look(g));
@@ -570,10 +593,10 @@
     $('timetext').textContent = !hour ? T`יציאה עכשיו` : goAt ? T`לצאת ב-${whenText()}` : T`להגיע עד ${whenText()}`; $('timebox').classList.toggle('on', !!hour);
     $('pacetext').textContent = $('pace').selectedOptions[0].textContent; $('stepbox').classList.toggle('on', $('nosteps').checked);
     for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.tab === tab);
-    fill($('body'), tab === 'mine' ? mine() : legal ? policy() : tab === 'set' ? settings() : tab === 'in' ? entrances() : peek ? card(peek) : !sel.to ? home() : !sel.from ? needStart() : trip());
+    fill($('body'), tab === 'mine' ? mine() : legal ? policy() : tab === 'set' ? settings() : tab === 'in' ? entrances() : peek ? card(peek) : safe ? nearSafe() : !sel.to ? home() : !sel.from ? needStart() : trip());
   }
   const showLive = () => { if (sel.to && tab !== 'in' && options[chosen]?.mode !== 'shuttle') $('live').hidden = true; };
-  function setTab(t, at = 1) { const same = t === tab; tab = t; peek = null; legal = erase = false; show(); if (!same) $('body').scrollTop = 0; size(at); }
+  function setTab(t, at = 1) { const same = t === tab; tab = t; peek = null; safe = legal = erase = false; show(); if (!same) $('body').scrollTop = 0; size(at); }
   for (const b of document.querySelectorAll('nav button')) b.onclick = () => { setTab(b.dataset.tab); tab === 'go' ? fit() : start(); };
   function tick() {
     const ok = fresh(), on = ok ? data.vehicles.filter(v => v.state === 'moving') : [];
@@ -706,6 +729,9 @@
       if (u > 1.25) continue;
       const same = C.buildings.filter(x => x.lat === b.lat && x.lon === b.lon); if (same[0] !== b) continue;
       const num = same.map(x => x.num).join('/'), w = num.length * 8.5 + 8, e = svg('g', { style: 'cursor:pointer' }); e.append(svg('rect', { x: X(b.lon) - w * u / 2, y: Y(b.lat) - 9 * u, width: w * u, height: 18 * u, rx: 4 * u, fill: '#fff', 'fill-opacity': 0 }), Object.entries(halo).reduce((e, [k, v]) => (e.setAttribute(k, v), e), text(b, num, 13, plain ? contrast ? '#000' : '#3b3528' : '#fff', .35, 700))); e.append(svg('title', {}, same.map(x => x.name).join(' / '))); e.onclick = () => tap(same.map(x => byId(x.id)).find(x => x !== peek) ?? byId(b.id)); g.push(e);
+    }
+    if ((layers.shelters || safe) && !online && u < (safe ? 3 : 1.25)) for (const b of C.buildings) if (isSafe(b.id) && b.id !== '210') {
+      const k = u * (safe ? 1.25 : .95), x = X(b.lon), y = Y(b.lat) - (u < 1.25 ? 17 : 0) * u, lock = shutIn(b.id), e = svg('g', {}); e.append(svg('path', { d: 'M0 -8L7 -5V0C7 4.500 4 7 0 9C-4 7 -7 4.500 -7 0V-5Z', transform: `translate(${x} ${y}) scale(${k})`, fill: lock ? '#fff' : '#0a7d4f', stroke: lock ? '#0a7d4f' : '#fff', 'stroke-width': lock ? 2 : 1.5 }), svg('title', {}, `${b.num}: ${safeLines(C.shelters[b.id])[0]}`)); g.push(press(e, byId(b.id)));
     }
     for (const s of online ? [] : C.stops) if (used.includes(s.id) || (shuttles && u < 2.2)) { const on = used.includes(s.id); for (const e of [dot(s, on ? 11 : 8, on ? '#1557c0' : '#fff', '#1557c0', 2), text(s, s.id, on ? 12 : 10, on ? '#fff' : '#1557c0')]) g.push(press(e, byId('s' + s.id))); }
     { const u = view.w / r.width * (view.w / r.width > 1.6 ? .78 : 1);

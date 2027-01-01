@@ -1,0 +1,78 @@
+# Shelters and protected rooms, from the list of the university's operations division, October 2023:
+# https://tiful.biu.ac.il/sites/tiful/files/shared/240501_khrbvt_brzl_-_tvknyt_mqlvt_vmkhsvt_.pdf (linked from www.biu.ac.il/en/article/581775)
+# Read 2027-01-02, each row checked against the page of its building. Names and phone numbers in the list are left out on purpose.
+# building | kind | places | where | rooms | lock | other buildings that the list sends to | note
+# kind: shelter; room = a protected room; cover = the best protected place in the building, not a shelter; none
+# lock: all = the list says that somebody has to open it; part = some of the rooms; kids = the day nursery's own
+100|room|12|ממ״ד חיצוני ליד הבניין|||101,105|
+101|shelter|89|קומת מרתף|||105,103|
+102|room|12|ממ״ד חיצוני ליד הבניין|||105|
+103|shelter|77|קומת מרתף|||201,202|
+104|none|||||201,103|
+105|shelter|120|קומת מרתף||all|202|
+106|none|||||105|
+107|none|||||105|
+108|none|||||304,301|
+109|cover||המסדרון הדרומי||all|202|
+201|shelter|28|קומת מרתף||||
+202|shelter|523|קומת מרתף||all||
+203|shelter|523|קומת מרתף||all||
+204|shelter|50|קומת מרתף, באגף הדרומי, מתחת לאזור המעלית||||
+205|none|||||202,206|
+206|room|312|בכל קומה|B32|all||
+207|cover||מסדרון פנימי במרתף, רחוק מהמדרגות|||202,206|
+208|shelter|51|קומת הכניסה||||יש רמפה לכיסא גלגלים.
+209|room|63|האגף המערבי|015, 106, 204|all||
+210|room|312|בכל קומה|B32|all||
+211|shelter|81|||||
+212|cover||המסדרון המזרחי בקומה התחתונה|||213|
+213|shelter|293|קומת מרתף||||
+214|room|30|האגף הדרומי|010, 120, 230|all|208,209|
+215|none|||||206|
+216|cover||מסדרון הביניים במרתף הבניין הדרומי|||206|המקלט בבניין היה בשיפוץ לפי הרשימה.
+217|cover||מסדרון המרתף, ליד המעלית||||
+300|room|19||012|all||
+301|room|19||012|all||
+302|none|||||305,304|
+303|none|||||305|
+304|cover||המתחם שמאחורי בית הכנסת||all||
+305|shelter|237|מרתף הספרייה||||
+306|room|33||105, 201|all||
+307|cover||קומת מרתף|||401|
+401|cover||הקומות התחתונות ומסדרון קומה 2-||||
+402|cover||אולם 063 והמסדרון הצמוד לו||||
+403|cover||מסדרון קומה 1 או מסדרון המרתף|||404|
+404|shelter|355|קומת מרתף||all|403|
+405|room|25|קומת קרקע, בצד הצפוני|||404|
+407|room|23||110, 210|all||
+408|cover||קומת מרתף||all|404|
+409|cover||קומת מרתף|||404|
+410|shelter|681|קומת מרתף||||
+411|none|||||410|
+501|shelter|20|מחסן הבטיחות||all|604,605|
+502|none|||||604,605|
+503|room||בכל הקומות|002, 113, 127, 211, 224, 312, 325, 421|part||
+504|shelter|357|קומת מרתף|061, 062|part||יש מדרגה בכניסה.
+505|shelter|85|קומת מרתף||||
+506|cover||המחסה התת-קרקעי באגף המזרחי||all|505,507|
+507|shelter|151|קומת מרתף||||
+508|room|52|ממ״מ במתחם 508–509, וממ״ד בדיקן הסטודנטים||part|507,604,605|
+509|room|52|ממ״מ במתחם 508–509, וממ״ד בדיקן הסטודנטים||part|507,604,605|
+604|room|157||064, 016, 105, 205|||
+605|room|197||064, 016, 105, 205, 307|part||
+802|room|36|||kids||
+901|room|64||213, 413|all||
+902|room|75||013, 108, 212, 324, 420|all||
+905|room|132||014, 120, 224, 324, 423, 518|part||
+906|cover||משרד IPI והמסדרון שלפניו||all||
+1002|room|78||102, 203, 306|part||
+1004|room|95||301, 001, 101, 201, 401|part||
+1005|room|112||018, 110|||
+1102|room|294|בכל הקומות||part||
+1103|room|294|בכל הקומות||part||
+1104|room|294|בכל הקומות||part||
+1105|room|294|בכל הקומות||part||
+1300A|room||המועדונים המסומנים ״מרחב מוגן״|218, 418, 618, 818|||
+1300B|room||המועדונים המסומנים ״מרחב מוגן״|204, 304, 404, 604, 704|||
+1401|cover||המרתף, במדרגות שמאחורי המעלית המזרחית||||
+1501|cover||המרתף של המבנה המערבי||||
