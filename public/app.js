@@ -635,10 +635,11 @@
     if ((b - a + 1) * (d - c + 1) > 9) return;
     for (let x = a; x <= b; x++) for (let y = c; y <= d; y++) { const k = x + '/' + y, had = known.get(k); if (had && !(had.bad && Date.now() - had.bad > 6e4)) continue; known.set(k, { wait: true }); loadNames(k, x, y); }
   }
+  const inCampus = (x, y) => { const p = S.campus; let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[i], [bx, by] = p[j]; if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) c = !c; } return c || C.buildings.some(b => Math.hypot(X(b.lon) - x, Y(b.lat) - y) < 25); };
   async function loadNames(k, x, y) {
     try {
       const r = await fetch(NET.names(x, y), { signal: AbortSignal.timeout?.(20000) }); if (!r.ok) throw Error(r.status); const t = E.names(await r.arrayBuffer(), NZ, x, y);
-      known.set(k, { streets: t.streets.map(s => { const p = s.path.map(([a, b]) => [X(b), Y(a)]); return { name: LANG !== 'he' && s.en || s.name, kind: s.kind, p, box: [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))] }; }), houses: t.houses.map(h => ({ num: h.num, x: X(h.lon), y: Y(h.lat) })) });
+      known.set(k, { streets: t.streets.map(s => { const p = s.path.map(([a, b]) => [X(b), Y(a)]); return { name: LANG !== 'he' && s.en || s.name, kind: s.kind, p, box: [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))] }; }), houses: t.houses.map(h => ({ num: h.num, x: X(h.lon), y: Y(h.lat) })).filter(h => !inCampus(h.x, h.y)) });   // the campus has its own numbers
       namesAt++; draw();
     } catch { known.set(k, { bad: Date.now() }); }
   }
