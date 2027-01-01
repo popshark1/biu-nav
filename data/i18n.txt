@@ -589,7 +589,6 @@
 חיפוש כתובת: הטקסט שנכתב נשלח ל-Nominatim של OpenStreetMap. | Address search: the text you type is sent to OpenStreetMap's Nominatim. | البحث عن عنوان: يُرسل النص المكتوب إلى Nominatim التابع لـ OpenStreetMap. | አድራሻ ፍለጋ፦ የተጻፈው ጽሑፍ ወደ OpenStreetMap Nominatim ይላካል።
 דרך מחוץ לקמפוס, ברכב או ברגל: נקודת המוצא והיעד נשלחים לשירות המסלולים של FOSSGIS. | A way outside the campus, by car or on foot: the start and the destination are sent to the FOSSGIS routing service. | الطريق خارج الحرم، بالسيارة أو سيرًا: تُرسل نقطة الانطلاق والوجهة إلى خدمة المسارات التابعة لـ FOSSGIS. | ከካምፓስ ውጭ በመኪና ወይም በእግር፦ መነሻውና መድረሻው ወደ FOSSGIS የመንገድ አገልግሎት ይላካሉ።
 תחבורה ציבורית: המוצא, היעד והשעה נשלחים ל-Transitous. | Public transport: the start, the destination and the time are sent to Transitous. | المواصلات العامة: تُرسل نقطة الانطلاق والوجهة والوقت إلى Transitous. | የሕዝብ ትራንስፖርት፦ መነሻ፣ መድረሻና ሰዓት ወደ Transitous ይላካሉ።
-מפה מחוץ לקמפוס: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את תמונות המפה. | Map outside the campus: the area shown is sent to OpenStreetMap to get the map pictures. | الخريطة خارج الحرم: تُرسل المنطقة المعروضة إلى OpenStreetMap للحصول على صور الخريطة. | ከካምፓስ ውጭ ያለ ካርታ፦ የሚታየው አካባቢ የካርታ ምስሎችን ለማግኘት ወደ OpenStreetMap ይላካል።
 נתוני שאטלים, חניונים ומבזקים נטענים מהאתרים שלהם, בלי מידע עליך. אם שירות המסלולים לא עונה, הבקשה נשלחת לשרת של פרויקט OSRM. | Shuttle, parking and news data is loaded from its own sites, without information about you. If the routing service does not answer, the request goes to the OSRM project's server. | تُحمّل بيانات الحافلات ومواقف السيارات والأخبار من مواقعها دون معلومات عنك. إذا لم تستجب خدمة المسارات يُرسل الطلب إلى خادم مشروع OSRM. | የሻትል፣ የመኪና ማቆሚያና የዜና መረጃ ከራሳቸው ድረ ገጾች ያለ እርስዎ መረጃ ይጫናል። የመንገድ አገልግሎቱ ካልመለሰ ጥያቄው ወደ OSRM ፕሮጀክት አገልጋይ ይላካል።
 כל שירות רואה גם את כתובת ה-IP, ועשוי לשמור את הבקשה לפי המדיניות שלו. שמות השיעורים ומספרי החדרים לא נשלחים. | Each service also sees your IP address and may keep the request under its own policy. Class names and room numbers are not sent. | ترى كل خدمة أيضًا عنوان IP وقد تحتفظ بالطلب وفق سياستها. لا تُرسل أسماء الدروس وأرقام الغرف. | እያንዳንዱ አገልግሎት የ IP አድራሻዎንም ያያል፣ ጥያቄውንም በራሱ ፖሊሲ ሊያስቀምጥ ይችላል። የትምህርት ስሞችና የክፍል ቁጥሮች አይላኩም።
 אם נשמר מקום יציאה קבוע מחוץ לקמפוס, הבקשות נשלחות גם כשמוצג השיעור הקרוב. | If your usual starting place is outside the campus, the requests are also sent when the next class is shown. | إذا حُفظ مكان انطلاق معتاد خارج الحرم، تُرسل الطلبات أيضًا عند عرض الدرس القادم. | የተለመደው መነሻ ከካምፓስ ውጭ ከሆነ ጥያቄዎቹ ቀጣዩ ትምህርት ሲታይም ይላካሉ።
@@ -613,3 +612,9 @@
 ביטול | Cancel | إلغاء | ይቅር
 מחיקת כל המידע שלי | Erase all my data | حذف كل بياناتي | ሁሉንም መረጃዬን ሰርዝ
 דקות | Minutes | الدقائق | ደቂቃዎች
+מפה מחוץ לקמפוס, שמות רחובות ומספרי בתים: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את המפה והשמות. | Map outside the campus, street names and house numbers: the area shown is sent to OpenStreetMap to get the map and the names. | الخريطة خارج الحرم وأسماء الشوارع وأرقام البيوت: تُرسل المنطقة المعروضة إلى OpenStreetMap للحصول على الخريطة والأسماء. | ከካምፓስ ውጭ ያለ ካርታ፣ የመንገድ ስሞችና የቤት ቁጥሮች፦ የሚታየው አካባቢ ካርታውንና ስሞቹን ለማግኘት ወደ OpenStreetMap ይላካል።
+ניווט במפה | Navigate on the map | التنقل على الخريطة | በካርታ መጓዝ
+מעבר למבט ראשון | Switch to first-person view | الانتقال إلى منظور الشخص الأول | ወደ የመጀመሪያ ሰው እይታ ቀይር
+מעבר למפה | Switch to the map | الانتقال إلى الخريطة | ወደ ካርታ ቀይር
+ניווט | Navigation | التنقل | አሰሳ
+שמות רחובות ומספרי בתים | Street names and house numbers | أسماء الشوارع وأرقام البيوت | የመንገድ ስሞችና የቤት ቁጥሮች

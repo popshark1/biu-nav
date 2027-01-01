@@ -19,7 +19,7 @@
 - חיפוש כתובת: הטקסט שנכתב נשלח ל-Nominatim של OpenStreetMap.
 - דרך מחוץ לקמפוס, ברכב או ברגל: נקודת המוצא והיעד נשלחים לשירות המסלולים של FOSSGIS.
 - תחבורה ציבורית: המוצא, היעד והשעה נשלחים ל-Transitous.
-- מפה מחוץ לקמפוס: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את תמונות המפה.
+- מפה מחוץ לקמפוס, שמות רחובות ומספרי בתים: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את המפה והשמות.
 - נתוני שאטלים, חניונים ומבזקים נטענים מהאתרים שלהם, בלי מידע עליך. אם שירות המסלולים לא עונה, הבקשה נשלחת לשרת של פרויקט OSRM.
 
 כל שירות רואה גם את כתובת ה-IP, ועשוי לשמור את הבקשה לפי המדיניות שלו. שמות השיעורים ומספרי החדרים לא נשלחים.
@@ -71,7 +71,7 @@ Searching for a building, room or stop, and navigating inside the campus, happen
 - Address search: the text you type is sent to OpenStreetMap's Nominatim.
 - A way outside the campus, by car or on foot: the start and the destination are sent to the FOSSGIS routing service.
 - Public transport: the start, the destination and the time are sent to Transitous.
-- Map outside the campus: the area shown is sent to OpenStreetMap to get the map pictures.
+- Map outside the campus, street names and house numbers: the area shown is sent to OpenStreetMap to get the map and the names.
 - Shuttle, parking and news data is loaded from its own sites, without information about you. If the routing service does not answer, the request goes to the OSRM project's server.
 
 Each service also sees your IP address and may keep the request under its own policy. Class names and room numbers are not sent.

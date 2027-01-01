@@ -2,7 +2,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 const f = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 test('privacy: the page may contact only the services named in the policy', () => {
   const csp = f('index.html').match(/Content-Security-Policy" content="([^"]+)"/)[1], hosts = [...new Set(csp.match(/https:\/\/[^\s;]+/g))].sort();
-  assert.deepEqual(hosts, ['https://api.transitous.org', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://tile.openstreetmap.org']);
+  assert.deepEqual(hosts, ['https://api.transitous.org', 'https://nominatim.openstreetmap.org', 'https://routing.openstreetmap.de', 'https://tile.openstreetmap.org', 'https://vector.openstreetmap.org']);
   for (const n of ['Nominatim', 'FOSSGIS', 'Transitous', 'OpenStreetMap', 'GitHub Pages']) assert.ok(f('PRIVACY.md').includes(n), n);
 });
 test('privacy: what is kept is under one name, and nothing else is used to keep data', () => {

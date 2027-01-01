@@ -34,7 +34,7 @@
   const sel = { from: null, to: null }, clamp = (n, a, b) => Math.min(b, Math.max(a, n));
   let exam = false, tried = false, data = null, got = 0, options = [], chosen = 0, lastPlan = null, watch = null, me = null, tab = 'go', note = '', peek = null, room = '', when = null, hour = '', goAt = false;   // room: the classroom; when: the date, 2027-02-14; hour: 08:30, or '' for now; goAt: they are for setting out, not for arriving
   const calm = () => load('calm', false) || matchMedia('(prefers-reduced-motion:reduce)').matches, contrast = load('contrast', false), FS = load('size', 1);
-  const layers = { traffic: true, shuttle: false, photo: true, ...load('layers', {}) };
+  const layers = { traffic: true, shuttle: false, photo: true, names: true, ...load('layers', {}) };
 
   /* ---------- live data: our server, the Android wrapper, or the source itself ---------- */
   const SRC = 'https://biu.tracer.co.il/api', inApp = location.hostname === 'biunav.local', isFile = location.protocol === 'file:', isPages = !!document.querySelector('base');   // isPages: the public page, which has no live data
@@ -129,8 +129,8 @@
     $('hits').replaceChildren(...out); $('hits').scrollTop = 0;
   }
   /* ---------- addresses and roads, from OpenStreetMap services; no key ---------- */
-  const NET = inApp ? { tile: (z, x, y) => `/net/tile/${z}/${x}/${y}.png`, route: p => `/net/osrm/route/${p}`, table: p => `/net/osrm/table/${p}`, geo: q => `/net/geo?lang=${LANG}&q=${encodeURIComponent(q)}`, transit: q => `/net/transit?${q}`, foot: p => `/net/osrm/foot/${p}`, news: n => `/net/news/${n}` }
-    : { tile: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, route: p => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${p}?overview=false&steps=true&geometries=polyline&alternatives=${p.split(';').length > 2 ? 'false' : 3}`, transit: q => `https://api.transitous.org/api/v1/plan?${q}&numItineraries=6&detailedTransfers=false`, foot: p => `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${p}?overview=full&geometries=polyline&steps=false`, table: p => `https://routing.openstreetmap.de/routed-car/table/v1/driving/${p}?sources=0&annotations=duration`, geo: q => `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il,ps&limit=8&accept-language=${LANG}&q=${encodeURIComponent(q)}` };
+  const NET = inApp ? { tile: (z, x, y) => `/net/tile/${z}/${x}/${y}.png`, route: p => `/net/osrm/route/${p}`, table: p => `/net/osrm/table/${p}`, geo: q => `/net/geo?lang=${LANG}&q=${encodeURIComponent(q)}`, transit: q => `/net/transit?${q}`, foot: p => `/net/osrm/foot/${p}`, names: (x, y) => `/net/names/${x}/${y}`, news: n => `/net/news/${n}` }
+    : { names: (x, y) => `https://vector.openstreetmap.org/shortbread_v1/14/${x}/${y}.mvt`, tile: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, route: p => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${p}?overview=false&steps=true&geometries=polyline&alternatives=${p.split(';').length > 2 ? 'false' : 3}`, transit: q => `https://api.transitous.org/api/v1/plan?${q}&numItineraries=6&detailedTransfers=false`, foot: p => `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${p}?overview=full&geometries=polyline&steps=false`, table: p => `https://routing.openstreetmap.de/routed-car/table/v1/driving/${p}?sources=0&annotations=duration`, geo: q => `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il,ps&limit=8&accept-language=${LANG}&q=${encodeURIComponent(q)}` };
   let found = { for: null, list: [] };
   async function geocode() {
     const key = $('q').value.trim().toLowerCase().replace(/^(בניין|building|مبنى|ሕንፃ)\s*/, ''), mine = found = { for: key, list: [], wait: true }; search();
@@ -457,7 +457,7 @@
       const i = options.findIndex(p => p.mode === k), b = el('button', { className: 'mode', type: 'button', disabled: i < 0, onclick: () => { chosen = i; save('mode', k); show(); fit(); } }, i < 0 ? el('b', { textContent: k === 'shuttle' && !runs ? T`לא פועל` : T`לא עוזר` }) : el('b', {}, String(Math.max(1, Math.round(options[i].total))), el('small', { textContent: T` דק׳` })), el('span', { textContent: NAME[k] }));
       b.setAttribute('aria-pressed', i >= 0 && i === chosen); modes.append(b);
     }
-    if (globalThis.Street) out.push(el('button', { className: 'act main', id: 'street', type: 'button', onclick: () => openStreet() }, T`ניווט במבט ראשון`));
+    out.push(el('div', { className: 'acts two' }, el('button', { className: 'act main', id: 'street', type: 'button', onclick: () => openStreet(undefined, null, 'eye') }, T`ניווט במבט ראשון`), el('button', { className: 'act', id: 'bymap', type: 'button', onclick: () => openStreet(undefined, null, 'map') }, T`ניווט במפה`)));
     for (const p of [sel.from, sel.to]) if (p.type === 'gate' && !E.gateOpen(p, now) && !planned) out.push(el('p', { className: 'warn', textContent: T`${p.name} סגור עכשיו.` }));
     for (const p of [sel.from, sel.to]) { const l = !planned && spaces(p); if (l) out.push(el('p', { className: l.status === 'free' ? 'hint' : 'warn', textContent: T`${p.name}: ${l.status === 'full' ? T`מלא` : l.status === 'few' ? T`כמעט מלא, ${l.free} פנויים` : T`${l.free} מקומות פנויים`}, נכון ל-${at(l)}` })); }
     if (note) out.push(el('p', { className: 'warn', textContent: note }));
@@ -528,7 +528,7 @@
       p(T`אין באפליקציה הרשמה, עוגיות, פרסומות או כלי מעקב, ואין לנו שרת שאוסף מידע. משתמש אחד לא יכול לראות מידע של משתמש אחר.`),
       h(T`מה נשמר במכשיר`), p(T`שיעורים ומבחנים, מקום היציאה הקבוע, יעדים וכתובות אחרונים וההגדרות. הם נשמרים באחסון של הדפדפן או של האפליקציה, ולא נשלחים אלינו.`), p(T`מי שמשתמש באותו מכשיר ובאותו פרופיל דפדפן יכול לראות אותם. במחשב משותף כדאי למחוק אותם בסיום.`),
       h(T`מה נשלח לשירותים חיצוניים`), p(T`חיפוש בניין, חדר או תחנה וניווט בתוך הקמפוס נעשים במכשיר. בפעולות האלה המכשיר פונה ישירות לשירות חיצוני:`),
-      el('ul', { className: 'points' }, ...[T`חיפוש כתובת: הטקסט שנכתב נשלח ל-Nominatim של OpenStreetMap.`, T`דרך מחוץ לקמפוס, ברכב או ברגל: נקודת המוצא והיעד נשלחים לשירות המסלולים של FOSSGIS.`, T`תחבורה ציבורית: המוצא, היעד והשעה נשלחים ל-Transitous.`, T`מפה מחוץ לקמפוס: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את תמונות המפה.`, ...(inApp ? [T`נתוני שאטלים, חניונים ומבזקים נטענים מהאתרים שלהם, בלי מידע עליך. אם שירות המסלולים לא עונה, הבקשה נשלחת לשרת של פרויקט OSRM.`] : [])].map(t => el('li', { textContent: t }))),
+      el('ul', { className: 'points' }, ...[T`חיפוש כתובת: הטקסט שנכתב נשלח ל-Nominatim של OpenStreetMap.`, T`דרך מחוץ לקמפוס, ברכב או ברגל: נקודת המוצא והיעד נשלחים לשירות המסלולים של FOSSGIS.`, T`תחבורה ציבורית: המוצא, היעד והשעה נשלחים ל-Transitous.`, T`מפה מחוץ לקמפוס, שמות רחובות ומספרי בתים: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את המפה והשמות.`, ...(inApp ? [T`נתוני שאטלים, חניונים ומבזקים נטענים מהאתרים שלהם, בלי מידע עליך. אם שירות המסלולים לא עונה, הבקשה נשלחת לשרת של פרויקט OSRM.`] : [])].map(t => el('li', { textContent: t }))),
       p(T`כל שירות רואה גם את כתובת ה-IP, ועשוי לשמור את הבקשה לפי המדיניות שלו. שמות השיעורים ומספרי החדרים לא נשלחים.`), p(T`אם נשמר מקום יציאה קבוע מחוץ לקמפוס, הבקשות נשלחות גם כשמוצג השיעור הקרוב.`),
       h(T`מיקום`), p(T`המיקום מתבקש רק כשבוחרים "המיקום שלי" או ניווט לפי מיקום, והוא לא נשמר. מחוץ לקמפוס הוא נשלח כנקודת מוצא, כמו שכתוב למעלה.`),
       ...(inApp ? [] : [h(T`אחסון האתר`), p(T`האתר נמצא ב-GitHub Pages, ו-GitHub עשויה לרשום את כתובת ה-IP של מי שנכנס.`)]),
@@ -627,6 +627,36 @@
     const ready = [...want].every(k => tiles.get(k)?.ok);
     for (const [k, im] of tiles) { if (!want.has(k) && (ready || tiles.size > 90)) { im.remove(); tiles.delete(k); continue; } const [a, b, c, d] = im.at; im.style.cssText = `transform:translate(${(a - view.x) / u}px,${(b - view.y) / u}px);width:${(c - a) / u + .6}px;height:${(d - b) / u + .6}px;z-index:${want.has(k) ? 1 : 0}`; }
   }
+  /* street names and house numbers around what is on screen, from the vector tiles of OpenStreetMap */
+  const NZ = 14, known = new Map(); let placed = { key: '' }, namesAt = 0;
+  /** Asks for the tiles of this part of the map (map units) that are not here yet; what is here is in known. */
+  function wantNames(x0, y0, x1, y1) {
+    if (!layers.names) return; const lonAt = x => x / KX + 34.839, latAt = y => 32.0755 - y / 100000, a = Math.floor(xOf(lonAt(x0), NZ)), b = Math.floor(xOf(lonAt(x1), NZ)), c = Math.floor(yOf(latAt(y0), NZ)), d = Math.floor(yOf(latAt(y1), NZ));
+    if ((b - a + 1) * (d - c + 1) > 9) return;
+    for (let x = a; x <= b; x++) for (let y = c; y <= d; y++) { const k = x + '/' + y, had = known.get(k); if (had && !(had.bad && Date.now() - had.bad > 6e4)) continue; known.set(k, { wait: true }); loadNames(k, x, y); }
+  }
+  async function loadNames(k, x, y) {
+    try {
+      const r = await fetch(NET.names(x, y), { signal: AbortSignal.timeout?.(20000) }); if (!r.ok) throw Error(r.status); const t = E.names(await r.arrayBuffer(), NZ, x, y);
+      known.set(k, { streets: t.streets.map(s => { const p = s.path.map(([a, b]) => [X(b), Y(a)]); return { name: LANG !== 'he' && s.en || s.name, kind: s.kind, p, box: [Math.min(...p.map(q => q[0])), Math.min(...p.map(q => q[1])), Math.max(...p.map(q => q[0])), Math.max(...p.map(q => q[1]))] }; }), houses: t.houses.map(h => ({ num: h.num, x: X(h.lon), y: Y(h.lat) })) });
+      namesAt++; draw();
+    } catch { known.set(k, { bad: Date.now() }); }
+  }
+  const namesOf = what => [...known.values()].flatMap(t => t[what] ?? []);
+  /** Where the names go at this scale: along the street, upright, apart from each other. */
+  function placeNames(u) {
+    const key = u.toPrecision(3) + '|' + namesAt; if (placed.key === key) return placed; const streets = [], spots = new Map(), cell = 40 * u;
+    const clash = (x, y, l, a) => { const n = Math.max(1, Math.ceil(l / (24 * u))), dots = []; for (let i = 0; i <= n; i++) { const t = (i / n - .5) * l; dots.push([x + Math.cos(a) * t, y + Math.sin(a) * t]); } for (const [a, b] of dots) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const q of spots.get(`${Math.floor(a / cell) + i},${Math.floor(b / cell) + j}`) ?? []) if (Math.hypot(q[0] - a, q[1] - b) < 19 * u) return true; for (const d of dots) { const k = `${Math.floor(d[0] / cell)},${Math.floor(d[1] / cell)}`; spots.has(k) ? spots.get(k).push(d) : spots.set(k, [d]); } return false; };
+    const big = /motorway|trunk|primary|secondary|tertiary/, all = namesOf('streets').filter(s => u < 1.5 || (u < 2.4 ? big : /motorway|trunk|primary|secondary/).test(s.kind)).sort((a, b) => big.test(b.kind) - big.test(a.kind)), last = new Map();
+    for (const s of all) {
+      const need = (s.name.length * 7.2 + 10) * u, at = [0]; for (let i = 1; i < s.p.length; i++) at.push(at[i - 1] + Math.hypot(s.p[i][0] - s.p[i - 1][0], s.p[i][1] - s.p[i - 1][1])); const total = at.at(-1); if (total < need * .8) continue;
+      const point = d => { d = clamp(d, 0, total); let i = 1; while (i < at.length - 1 && at[i] < d) i++; const k = (d - at[i - 1]) / (at[i] - at[i - 1] || 1); return [0, 1].map(j => s.p[i - 1][j] + (s.p[i][j] - s.p[i - 1][j]) * k); }, n = Math.max(1, Math.floor(total / Math.max(need * 2.5, 260 * u)));
+      for (let i = 0; i < n; i++) { const d = total * (i + .5) / n, a = point(d - need / 2), b = point(d + need / 2), [x, y] = point(d), l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < Math.min(need, total) * .9) continue; let t = Math.atan2(b[1] - a[1], b[0] - a[0]); if (Math.cos(t) < 0) t += Math.PI; if ((last.get(s.name) ?? []).some(q => Math.hypot(q[0] - x, q[1] - y) < 170 * u) || clash(x, y, need, t)) continue; last.set(s.name, [...last.get(s.name) ?? [], [x, y]]); streets.push({ name: s.name, x, y, t: t * 180 / Math.PI }); }
+    }
+    return placed = { key, streets, houses: u < .75 ? namesOf('houses').filter(h => !clash(h.x, h.y, 0, 0)) : [] };
+  }
+  /** The street a person stands in, or ''. */
+  function streetAt(x, y) { let best = '', d = 16; for (const s of namesOf('streets')) { if (x < s.box[0] - d || y < s.box[1] - d || x > s.box[2] + d || y > s.box[3] + d) continue; for (let i = 1; i < s.p.length; i++) { const [ax, ay] = s.p[i - 1], dx = s.p[i][0] - ax, dy = s.p[i][1] - ay, k = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1), e = Math.hypot(ax + dx * k - x, ay + dy * k - y); if (e < d) { d = e; best = s.name; } } } return best; }
   const flat = () => contrast || !layers.photo || !pictured;
   photo.onload = () => { pictured = true; photo.style.width = photo.naturalWidth + 'px'; draw(); }; if (!contrast) photo.src = 'map.webp';
   const shapes = S.buildings.map(b => {
@@ -648,23 +678,27 @@
     for (const n of C.nodes) { const nx = X(n[1]), ny = Y(n[0]), k = Math.hypot(nx - cx, ny - cy); if (k < d) { d = k; near = [nx, ny]; } }
     const walkOut = fp?.flat && fp.here && (X(fp.here[1]) < AX + 60 || Y(fp.here[0]) < AY + 60 || X(fp.here[1]) > AX + AW - 60 || Y(fp.here[0]) > AY + AH - 60), online = !!car || walkOut || u > OUT; if (online) { const ex = clamp(cx, X(34), X(36)) - cx, ey = clamp(cy, Y(33.6), Y(29.3)) - cy; view.x += ex; view.y += ey; } else if (d > reach && !fp) { const k = 1 - reach / d; view.x += (near[0] - cx) * k; view.y += (near[1] - cy) * k; }   // part of the campus always stays in sight
     m.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
-    sheetOf.hidden = !online; $('credit').hidden = !online; if (online) { country(u); $('credit').style.bottom = (wide.matches ? 8 : car || fp ? $('fpbar').offsetHeight + 6 : c.bottom + 6) + 'px'; } else if (tiles.size) { for (const im of tiles.values()) im.remove(); tiles.clear(); }
+    sheetOf.hidden = !online; $('credit').hidden = !online && !namesAt; $('credit').style.bottom = (wide.matches ? 8 : car || fp ? $('fpbar').offsetHeight + 6 : c.bottom + 6) + 'px'; if (online) country(u); else if (tiles.size) { for (const im of tiles.values()) im.remove(); tiles.clear(); }
     const plain = flat(), shuttles = layers.shuttle || tab === 'in' || options[chosen]?.mode === 'shuttle'; document.documentElement.classList.toggle('photo', !plain); photo.hidden = wideArea.hidden = plain || online; land.style.display = base.style.display = plain && !online ? '' : 'none'; houses.style.display = online ? 'none' : '';
     if (!plain && !online) wideArea.style.transform = `translate(${(AX - view.x) / u}px,${(AY - view.y) / u}px) scale(${AW / (wideArea.naturalWidth || 1) / u})`;
     if (!plain) photo.style.transform = `translate(${(PX - view.x) / u}px,${(PY - view.y) / u}px) scale(${PU / photo.naturalWidth / u})`;
     for (const { e, list } of shapes) { const on = list.some(p => p.id === sel.to?.id), lit = list.includes(peek), a = on ? ['#ffcb1f', '#7a5a00'] : lit ? ['#ffe48a', '#7a5a00'] : !plain ? ['transparent', 'transparent'] : contrast ? ['#ffffff', '#000000'] : list.length ? ['#dcd3c3', '#bdb19c'] : ['#e6dfd2', '#d3c9b7']; if (e.getAttribute('fill') !== a[0]) { e.setAttribute('fill', a[0]); e.setAttribute('stroke', a[1]); } }
     const g = [], press = (e, p) => { e.style.cursor = 'pointer'; e.onclick = () => tap(p); return e; }, dot = (p, rad, fill, stroke, w = 1.5) => svg('circle', { cx: X(p.lon), cy: Y(p.lat), r: rad * u, fill, stroke, 'stroke-width': w * u });
     const halo = plain ? {} : { stroke: '#20241c', 'stroke-width': 3 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, text = (p, t, size, fill, dy = .35, weight = 500, u = view.w / r.width) => svg('text', { x: X(p.lon), y: Y(p.lat) + size * u * dy, 'font-size': size * u, 'text-anchor': 'middle', fill, 'font-weight': weight }, t);
-    const o = fp?.o ?? options[chosen];
+    const o = fp?.o ?? options[chosen], small = u < 3.6; if (!online && small) wantNames(view.x, view.y, view.x + view.w, view.y + view.h); const named = layers.names && !online && small && known.size && namesAt;
     if (layers.traffic && !online) {
       for (const s of S.streets) if (s.t || s.major) g.push(svg('polyline', { points: str(s.p), fill: 'none', stroke: s.major ? '#ff9d2e' : '#ffd23f', 'stroke-opacity': plain ? .9 : .62, 'stroke-width': Math.max(s.major ? 5 * u : 4 * u, s.w * .34), 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
-      for (const [n, la, lo, a] of [[T`מקס ואנה ווב`, 32.0704, 34.8453, -84], [T`ז׳בוטינסקי`, 32.07435, 34.8486, 28], [T`כביש 4`, 32.0705, 34.84135, -62], [T`דרך אשכול`, 32.0650, 34.8431, -9]]) if (u < 1.9) { const e = text({ lat: la, lon: lo }, n, 13, '#fff', .35, 600); for (const [k, v] of Object.entries({ stroke: '#20241c', 'stroke-width': 3.5 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' })) e.setAttribute(k, v); e.setAttribute('transform', `rotate(${a} ${X(lo)} ${Y(la)})`); g.push(e); }
+      for (const [n, la, lo, a] of [[T`מקס ואנה ווב`, 32.0704, 34.8453, -84], [T`ז׳בוטינסקי`, 32.07435, 34.8486, 28], [T`כביש 4`, 32.0705, 34.84135, -62], [T`דרך אשכול`, 32.0650, 34.8431, -9]]) if (u < 1.9 && (!named || n === T`כביש 4`)) { const e = text({ lat: la, lon: lo }, n, 13, '#fff', .35, 600); for (const [k, v] of Object.entries({ stroke: '#20241c', 'stroke-width': 3.5 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' })) e.setAttribute(k, v); e.setAttribute('transform', `rotate(${a} ${X(lo)} ${Y(la)})`); g.push(e); }
       const z = u > 1.6 ? .7 : 1; for (const s of C.around.bus) { if (u > 1.6) { g.push(press(dot(s, 4.5, '#00794f', '#fff', 1.5), byId(s.id))); continue; } const w = 20 * z * u, x = X(s.lon), y = Y(s.lat), e = svg('g', {}); e.append(svg('rect', { x: x - w / 2, y: y - w / 2, width: w, height: w, rx: w * .25, fill: '#00794f', stroke: '#fff', 'stroke-width': 1.5 * u }), svg('path', { d: `M${x - w * .27} ${y - w * .27}h${w * .54}v${w * .42}h${-w * .54}zM${x - w * .2} ${y + w * .2}h${w * .12}v${w * .1}h${-w * .12}zM${x + w * .08} ${y + w * .2}h${w * .12}v${w * .1}h${-w * .12}z`, fill: '#fff' }), svg('title', {}, s.name || T`תחנת אוטובוס`)); g.push(press(e, byId(s.id))); }
       if (load('permit', false)) for (const s of C.around.inner) { const w = 18 * z * u, e = svg('g', {}); e.append(svg('rect', { x: X(s.lon) - w / 2, y: Y(s.lat) - w / 2, width: w, height: w, rx: w * .2, fill: '#1557c0', stroke: '#ffcb1f', 'stroke-width': 2 * u }), text(s, 'P', 12 * z, '#fff', .36, 700)); g.push(press(e, byId(s.id))); }
       for (const s of C.around.lots) { const w = 18 * z * u, e = svg('g', {}); e.append(svg('rect', { x: X(s.lon) - w / 2, y: Y(s.lat) - w / 2, width: w, height: w, rx: w * .2, fill: '#fff', stroke: '#1557c0', 'stroke-width': 2 * u }), text(s, 'P', 12 * z, '#1557c0', .36, 700)); g.push(press(e, byId(s.id))); }
     }
     const used = o?.board ? [o.board.id, o.alight.id] : [];
     for (const pass of [0, 1]) for (const l of o?.legs ?? []) if (l.path) g.push(svg('polyline', { points: l.kind === 'drive' || lastPlan?.car ? thin(l.path, u) : l.path.map(([a, b]) => `${X(b)},${Y(a)}`).join(' '), fill: 'none', 'pointer-events': 'none', stroke: !pass ? '#fff' : l.kind === 'ride' || l.kind === 'transit' ? '#7a2fb5' : ['bike', 'ebike', 'scooter'].includes(l.kind) ? '#00794f' : '#1557c0', 'stroke-width': (pass ? contrast ? 7 : 5 : contrast ? 12 : 9) * u, 'stroke-linejoin': 'round', 'stroke-linecap': 'round', ...(pass && l.kind === 'walk' ? { 'stroke-dasharray': `${1 * u} ${8 * u}` } : {}) }));
+    if (named) {
+      const { streets, houses: numbers } = placeNames(u), seen = (x, y, k) => x > view.x - k * u && y > view.y - k * u && x < view.x + view.w + k * u && y < view.y + view.h + k * u, edge = plain ? { stroke: '#fff', 'stroke-width': 3 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' } : halo, put = (x, y, t, size, weight, turn) => g.push(svg('text', { x, y: y + size * u * .35, 'font-size': size * u, 'text-anchor': 'middle', 'font-weight': weight, fill: plain ? '#2c3029' : '#fff', 'pointer-events': 'none', ...edge, ...(turn == null ? {} : { transform: `rotate(${turn.toFixed(1)} ${x} ${y})` }) }, t));
+      for (const h of numbers) if (seen(h.x, h.y, 10)) put(h.x, h.y, h.num, 11, 500); for (const s of streets) if (seen(s.x, s.y, 60)) put(s.x, s.y, s.name, 13, 600, s.t);
+    }
     if (online && !sel.to) { const p = { lat: 32.0695, lon: 34.843 }; g.push(press(dot(p, 9, '#c4281b', '#fff', 3), byId('401'))); }
     for (const b of online ? [] : C.buildings) {
       if (b === sel.to || b.id === sel.to?.id || b.id === sel.from?.id) continue;
@@ -821,20 +855,19 @@
   const awake = on => { if (inApp) fetch('/api/awake/' + on).catch(() => {}); };
   const dest = () => fp?.to ?? sel.to, BOX = S.area, modelled = (x, y) => x > BOX[0] + 90 && y > BOX[1] + 90 && x < BOX[0] + BOX[2] - 90 && y < BOX[1] + BOX[3] - 90;   // where the 3D town is
   /** o and to: another walk than the chosen one, such as to the bus stop. */
-  function openStreet(o = options[chosen], to = null) {
-    if (!o || o.mode === 'car' || o.mode === 'transit') return; sound(); $('fp').hidden = false; $('stage').inert = $('sheet').inert = true;
+  function openStreet(o = options[chosen], to = null, view_ = null) {       // view_: map or eye; else as the last time
+    if (!o || o.mode === 'car' || o.mode === 'transit') return; if (view_) save('view', view_); sound(); $('fp').hidden = false; $('stage').inert = $('sheet').inert = true;
     street ??= Street($('scene'), $('signs'), C, X, Y, s => s);
-    if (!street) { $('fp').hidden = true; $('stage').inert = $('sheet').inert = false; note = T`הדפדפן הזה לא תומך בתצוגה תלת-ממדית.`; return show(); }
     history.pushState({ fp: 1 }, ''); fp = { to }; aim(o); fp.lock = null; navigator.wakeLock?.request('screen').then(l => { fp ? fp.lock = l : l.release(); }, () => {});
     if (sel.from?.type === 'me') follow(); else if (calm()) fp.play = false;
     awake(1); voiceReady().then(() => { if (!fp) return; fp.talk = true; if (load('voice', true)) say(V`מתחילים.` + ' ' + meters(fp.guide.total) + (fp.to ? '.' : ', ' + spoken(dest()))); }); label(); $('fpexit').focus(); requestAnimationFrame(move);
   }
   function aim(o) {
     const guide = E.guide(o.legs, C), full = guide.total; let end = full;
-    if (dest()?.type === 'building') { const wall = s => { const p = E.along(guide.pts, s); return street.within(dest().num, X(p[1]), Y(p[0])); }; while (end > 1 && wall(end)) end--; if (end < full) { end = Math.max(1, end - 9); guide.total = end; guide.steps = guide.steps.filter(t => t.kind === 'arrive' || t.at < end - 2); guide.steps.at(-1).at = end; } }   // stop in front of the building, not inside it
+    if (dest()?.type === 'building') { const wall = s => { const p = E.along(guide.pts, s); return !!street && street.within(dest().num, X(p[1]), Y(p[0])); }; while (end > 1 && wall(end)) end--; if (end < full) { end = Math.max(1, end - 9); guide.total = end; guide.steps = guide.steps.filter(t => t.kind === 'arrive' || t.at < end - 2); guide.steps.at(-1).at = end; } }   // stop in front of the building, not inside it
     const ride = guide.steps.find(t => t.kind === 'board');
     fp = { ...fp, said: new Set(), guide, o, s: 0, goal: 0, play: true, lost: false, lostAt: 0, look: 0, tilt: 0, last: 0, off: 0, head: E.along(guide.pts, 1)[4], ride };
-    street.route(guide.pts.map(p => [X(p[1]), Y(p[0])]), dest(), dest().type === 'gate' ? dest().name : T`היעד`); $('way').max = Math.round(guide.total);
+    street?.route(guide.pts.map(p => [X(p[1]), Y(p[0])]), dest(), dest().type === 'gate' ? dest().name : T`היעד`); $('way').max = Math.round(guide.total);
   }
   function shutStreet() {
     if (!fp) return; awake(0); say(''); fp.lock?.release?.(); if (fp.watch != null) navigator.geolocation.clearWatch(fp.watch); for (const t of ['deviceorientationabsolute', 'deviceorientation']) removeEventListener(t, compass);
@@ -876,7 +909,7 @@
     const side = next.kind.replace('sharp-', ''), put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
     $('fpsign').setAttribute('d', SIGN[there ? 'arrive' : far > 60 && !riding && /left|right|back/.test(side) ? 'on' : SIGN[side] ? side : 'on']);
     put('fpdo', there ? T`הגעת ליעד` : riding ? name : round < 10 ? name : round >= 1000 ? T`בעוד ${km(round)}, ${name}` : T`בעוד ${round} מ׳, ${name}`);
-    put('fpnear', there || next.kind === 'arrive' ? brief(dest().label) : riding ? T`בנסיעה בשאטל` : next.near ? T`ליד בניין ${next.near}` : next.kind === 'board' ? o.board.description ?? '' : '');
+    put('fpnear', there || next.kind === 'arrive' ? brief(dest().label) : riding ? T`בנסיעה בשאטל` : [fp.street, next.near ? T`ליד בניין ${next.near}` : next.kind === 'board' ? o.board.description ?? '' : ''].filter(Boolean).join(', '));
     const rest = o.total * (1 - s / guide.total), goal = fp.to ? null : lastPlan?.target, spare = goal && goal.wait < 600 ? Math.round(goal.wait - rest) : null;
     put('fpleft', guide.total - s >= 1000 ? T`נותרו ${km(guide.total - s)}` : T`${Math.round((guide.total - s) / 10) * 10} מ׳ נותרו`); put('fpmode', !fp.live ? T`הדגמה, מהירה מהליכה` : spare == null ? T`הגעה ב-${clock(E.israel().min + rest)}` : spare < 0 ? T`איחור של כ-${mins(-spare)}` : T`הגעה ב-${clock(E.israel().min + rest)}, ${mins(spare)} לפני הזמן`); guideAloud();
     put('fpmsg', fp.msg ?? ''); $('fpmsg').hidden = !fp.msg; { const next = there && fp.to?.next; $('fpnew').hidden = !fp.lost && !next; put('fpnew', next ? next.text : T`מסלול חדש מכאן`); }
@@ -884,13 +917,16 @@
     $('way').disabled = !!fp.live; if (document.activeElement !== $('way') || fp.play) $('way').value = s;
   }
   let said = 0;
+  const viewLook = map => { if (viewLook.was === map) return; viewLook.was = map; $('fpview').setAttribute('aria-label', map ? T`מעבר למבט ראשון` : T`מעבר למפה`); $('fpviewicon').setAttribute('d', map ? 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z' : 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14'); };
+  $('fpview').onclick = () => { save('view', load('view', 'eye') === 'map' ? 'eye' : 'map'); };
   function move(t) {
     if (!fp) return; const dt = Math.min(.1, (t - (fp.last || t)) / 1000); fp.last = t; const { pts, total } = fp.guide, here = E.along(pts, fp.s + .5);
     if (fp.live) fp.s += (fp.goal - fp.s) * Math.min(1, dt * 2.5); else if (fp.play && fp.s < total) fp.s = Math.min(total, fp.s + dt * (here[3] === 'ride' ? 28 : ['bike', 'ebike', 'scooter'].includes(here[3]) ? 10 : 6));
     const p = E.along(pts, fp.s), q = E.along(pts, Math.min(total, fp.s + 9)), b = E.along(pts, Math.max(0, total - 9)), ahead = total - fp.s > 2 ? Math.atan2(X(q[1]) - X(p[1]), Y(p[0]) - Y(q[0])) * 180 / Math.PI : dest() ? Math.atan2(X(dest().lon) - X(b[1]), Y(b[0]) - Y(dest().lat)) * 180 / Math.PI : fp.head;
     const want = fp.live && fp.compass != null && Date.now() - fp.compassAt < 3000 ? fp.compass : ahead; fp.head += (((want - fp.head + 540) % 360 + 360) % 360 - 180) * Math.min(1, dt * 3.2);
     if (!fp.held && fp.play && fp.look) fp.look *= Math.exp(-dt * .8);
-    const flat = fp.live && fp.lost || !modelled(X(p[1]), Y(p[0])); if (flat !== !!fp.flat) { fp.u = 0; flatView(flat); }
+    const hx = X(p[1]), hy = Y(p[0]); if (t - (fp.asked ?? -9e9) > 1500) { fp.asked = t; wantNames(hx - 160, hy - 160, hx + 160, hy + 160); fp.street = streetAt(hx, hy); if (street && layers.names && fp.has !== namesAt) { fp.has = namesAt; street.names(namesOf('streets'), namesOf('houses')); } }
+    const must = !street || fp.live && fp.lost || !modelled(X(p[1]), Y(p[0])), flat = must || load('view', 'eye') === 'map'; $('fpview').hidden = must; viewLook(flat); if (flat !== !!fp.flat) { fp.u = 0; flatView(flat); }
     if (flat) { if (t - (fp.drawn ?? 0) > (calm() ? 400 : 60)) { fp.drawn = t; drawFlat(p); } } else street.draw({ x: X(p[1]), y: Y(p[0]), turn: fp.head + fp.look, tilt: fp.tilt }, { top: $('fptop').getBoundingClientRect().bottom, bottom: $('fpbar').offsetHeight }, calm() ? 0 : t / 1400 % 1000, FS);
     if (t - said > 200) { said = t; label(); } requestAnimationFrame(move);
   }

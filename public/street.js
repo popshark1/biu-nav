@@ -83,6 +83,16 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
   const nameOf = n => lookup(C.buildings.find(b => b.num === n)?.name ?? '').replace(/ ע"ש.*$/, '').split(/[,،፣]/)[0];
   const signs = blocks.filter(b => b.n.length).map(b => ({ block: b, at: b.c, h: b.h, num: b.n.join('/'), name: nameOf(b.n[0]) }));
   for (const b of C.buildings) if (!signs.some(s => s.block?.n.includes(b.num))) signs.push({ at: [X(b.lon), Y(b.lat)], h: 4, num: b.num, name: nameOf(b.num) });
+  /* street signs and house numbers of the town */
+  let posts = [], plates = [];
+  function names(streets, houses) {
+    posts = []; for (const s of streets) { let d = 20; for (let i = 1; i < s.p.length; i++) { const [a, b] = [s.p[i - 1], s.p[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; d < l; d += 36) posts.push({ name: s.name, at: [a[0] + (b[0] - a[0]) * d / l, a[1] + (b[1] - a[1]) * d / l] }); d -= l; } }
+    const grid = new Map(), key = (x, y) => Math.floor(x / 60) + ',' + Math.floor(y / 60); for (const b of town) { const k = key(...b.c); grid.has(k) ? grid.get(k).push(b) : grid.set(k, [b]); }
+    plates = houses.map(h => { let best = null, far = 14; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const b of grid.get(key(h.x + i * 60, h.y + j * 60)) ?? []) { const d = inside(b.p, h.x, h.y) ? 0 : Math.hypot(b.c[0] - h.x, b.c[1] - h.y); if (d < far) { far = d; best = b; } } return { num: h.num, at: [h.x, h.y], b: best }; });
+  }
+  const inside = (p, x, y) => { let c = false; for (let i = 0, j = p.length - 1; i < p.length; j = i++) { const [ax, ay] = p[i], [bx, by] = p[j]; if (ay > y !== by > y && x < (bx - ax) * (y - ay) / (by - ay) + ax) c = !c; } return c; };
+  /** Spots on the walls of a house that can be seen from here, the widest view first. */
+  const faces = (b, me) => { const o = []; b.p.forEach((c, i) => { const d = b.p[(i + 1) % b.p.length], l = Math.hypot(d[0] - c[0], d[1] - c[1]); if (l < 2) return; for (const k of [.5, .18, .82]) { const x = c[0] + (d[0] - c[0]) * k, y = c[1] + (d[1] - c[1]) * k, far = Math.hypot(me[0] - x, me[1] - y) || 1, turn = ((me[0] - x) * (d[1] - c[1]) - (me[1] - y) * (d[0] - c[0])) / l / far; if (turn > .12) o.push([turn * l * (k === .5 ? 1.4 : 1), [x + (me[0] - x) / far * .15, y + (me[1] - y) / far * .15]]); } }); return o.sort((a, b) => b[0] - a[0]).map(q => q[1]); };
   let way = null, pts = [], goal = -1, goalAt = null, flag = null;
   function route(line, to, name) {
     pts = line; const o = []; let s = 0; for (let i = 1; i < line.length; i++) { const a = line[i - 1], b = line[i]; strip(o, a, b, 1.5, rgb('#1557c0'), .06, s); s += Math.hypot(b[0] - a[0], b[1] - a[1]); }
@@ -115,16 +125,25 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.uniform1f(U.a, .22); paint(way); gl.depthFunc(gl.LEQUAL);
     /* signs */
     cx.clearRect(0, 0, W, H); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = document.documentElement.dir || 'rtl';
-    const see = (x, y, h) => { const c = rows.map(q => q[0] * x + q[1] * h + q[2] * y + q[3]); return c[3] > 1 ? [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H] : null; }, me = [cam.x, cam.y], taken = [], close = town.filter(b => Math.hypot(b.c[0] - cam.x, b.c[1] - cam.y) < 200);
+    const see = (x, y, h) => { const c = rows.map(q => q[0] * x + q[1] * h + q[2] * y + q[3]); return c[3] > 1 ? [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H] : null; }, me = [cam.x, cam.y], taken = [], close = town.filter(b => Math.hypot(b.c[0] - cam.x, b.c[1] - cam.y) < 200), solid = close.filter(b => !inside(b.p, cam.x, cam.y));   // solid: not the house that an inexact position falls in
     const show = [...signs, ...(flag ? [flag] : [])].map(s => ({ s, d: Math.hypot(s.at[0] - me[0], s.at[1] - me[1]), aim: s.flag || (s.block ? s.block.id === goal : goalAt && Math.hypot(s.at[0] - goalAt[0], s.at[1] - goalAt[1]) < 1) })).filter(q => q.aim || (q.d < 190 && q.d > 6)).sort((a, b) => b.aim - a.aim || a.d - b.d);
     let count = 0;
     for (const { s, d, aim } of show) {
       if (count > 6) break; const p = see(s.at[0], s.at[1], Math.min(s.h + 1, 2 + d * .32)); if (!p || p[0] < 10 || p[0] > W - 10) continue;
-      if (!aim && (blocks.some(b => b !== s.block && hits(me, s.at, b.p)) || close.some(b => hits(me, s.at, b.p)))) continue;
+      if (!aim && (blocks.some(b => b !== s.block && hits(me, s.at, b.p)) || solid.some(b => hits(me, s.at, b.p)))) continue;
       const k = px * size * (aim ? 1.1 : Math.max(.78, 1.05 - d / 500)); cx.font = F.replace('%', 15 * k); const wide = cx.measureText(s.name || s.num).width / 2 + 10 * k, x = Math.min(W - wide - 4, Math.max(wide + 4, p[0])), y = Math.max((cover.top + 54 * size) * px, Math.min(p[1], H - (cover.bottom + 30) * px));
       if (taken.some(q => Math.abs(q[0] - x) < q[2] + wide && Math.abs(q[1] - y) < 50 * k)) continue; taken.push([x, y, wide]); count++;
       pill(x, y, s.name ? [s.num, s.name] : [s.num], aim ? '#c4281b' : '#2c3029', '#fff', k);
     }
+    const hidden = (at, own) => blocks.some(b => hits(me, at, b.p)) || solid.some(b => b !== own && hits(me, at, b.p)), free_ = (x, y, w, h) => { if (taken.some(q => Math.abs(q[0] - x) < q[2] + w && Math.abs(q[1] - y) < (50 * px + h) / 2)) return false; taken.push([x, y, w]); return true; }, top = (cover.top + 30) * px, low = H - (cover.bottom + 8) * px;
+    { const best = new Map(); for (const s of posts) { const d = Math.hypot(s.at[0] - me[0], s.at[1] - me[1]); if (d < 9 || d > 130) continue; const p = see(s.at[0], s.at[1], 3.4); if (!p || p[0] < 0 || p[0] > W) continue; const was = best.get(s.name); if (!was || Math.abs(d - 30) < Math.abs(was.d - 30)) best.set(s.name, { s, d, p }); }
+      let n = 0; for (const { s, d, p } of [...best.values()].sort((a, b) => a.d - b.d)) { if (n > 4) break; if (hidden(s.at)) continue; const k = px * size * Math.max(.72, 1 - d / 400), y = Math.max(p[1], top + 20 * px); cx.font = F.replace('%', 15 * k); const w = cx.measureText(s.name).width / 2 + 10 * k, x = Math.min(W - w - 4, Math.max(w + 4, p[0])); if (y > low || !free_(x, y, w, 26 * k)) continue; n++;
+        const foot = see(s.at[0], s.at[1], 0); if (foot && Math.abs(x - p[0]) < w) { cx.strokeStyle = '#6b7078'; cx.lineWidth = Math.max(1.5, 90 / d) * px / 2; cx.beginPath(); cx.moveTo(p[0], y); cx.lineTo(foot[0], Math.min(foot[1], low)); cx.stroke(); }
+        cx.fillStyle = '#1557c0'; cx.strokeStyle = '#fff'; cx.lineWidth = 1.5 * px; cx.beginPath(); cx.rect(x - w, y - 24 * k, 2 * w, 24 * k); cx.fill(); cx.stroke(); cx.fillStyle = '#fff'; cx.fillText(s.name, x, y - 11.5 * k); } }
+    { let n = 0; for (const { q, d } of plates.map(q => ({ q, d: Math.hypot(q.at[0] - me[0], q.at[1] - me[1]) })).filter(q => q.d < 95 && q.d > 4).sort((a, b) => a.d - b.d)) {
+      if (n > 13) break; let p = null; for (const at of q.b ? faces(q.b, me) : [q.at]) { const r = see(at[0], at[1], 2.9); if (r && r[0] > 14 * px && r[0] < W - 14 * px && r[1] > top && r[1] < low && !hidden(at, q.b)) { p = r; break; } } if (!p) continue; const k = px * size * Math.max(.7, 1.05 - d / 220); cx.font = F.replace('%', 14 * k); const w = Math.max(11 * k, cx.measureText(q.num).width / 2 + 6 * k); if (!free_(p[0], p[1], w, 20 * k)) continue; n++;
+      cx.fillStyle = '#fff'; cx.strokeStyle = '#1557c0'; cx.lineWidth = 1.5 * px; cx.beginPath(); cx.rect(p[0] - w, p[1] - 10 * k, 2 * w, 20 * k); cx.fill(); cx.stroke(); cx.fillStyle = '#17181c'; cx.fillText(q.num, p[0], p[1] + .5 * k); } }
+    cx.save(); cx.direction = 'ltr'; cx.textAlign = 'left'; cx.font = F.replace('600', '400').replace('%', 11 * px); cx.fillStyle = '#fff'; cx.strokeStyle = '#0008'; cx.lineWidth = 2.5 * px; cx.strokeText('© OpenStreetMap', 10 * px, H - (cover.bottom + 12) * px); cx.fillText('© OpenStreetMap', 10 * px, H - (cover.bottom + 12) * px); cx.restore();
     /* small map, the way ahead is up */
     const R = 50 * px, ox = W - R - 14 * px, oy = H - cover.bottom * px - R - 14 * px, k = .42 * px; cx.save(); cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.fillStyle = '#f3f0e6'; cx.fill(); cx.save(); cx.clip(); cx.translate(ox, oy); cx.rotate(-th); cx.scale(k, k); cx.translate(-cam.x, -cam.y);
     const trace = p => { cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); };
@@ -133,5 +152,5 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     trace(pts); cx.strokeStyle = '#1557c0'; cx.lineWidth = 9; cx.lineJoin = 'round'; cx.stroke(); cx.restore();
     cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.strokeStyle = '#fff'; cx.lineWidth = 3 * px; cx.stroke(); cx.beginPath(); cx.moveTo(ox, oy - 9 * px); cx.lineTo(ox + 7 * px, oy + 7 * px); cx.lineTo(ox, oy + 3 * px); cx.lineTo(ox - 7 * px, oy + 7 * px); cx.closePath(); cx.fillStyle = '#17181c'; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 1.5 * px; cx.stroke(); cx.restore();
   }
-  return { route, draw, within };
+  return { route, draw, within, names };
 };

@@ -1,5 +1,5 @@
 // The app, the map, the voices and the route engine work offline. Only the app's own files are kept: no places, routes or live data.
-const C = 'nav-3.5.1';
+const C = 'nav-3.6.0';
 const AT = 'public/';
 const FILES = ['rubik.css', 'campus.js', 'i18n.js', 'map.webp', 'area.webp', 'ground.webp', 'tree.webp', 'engine.js', 'street.js', 'app.js', 'icon.svg', 'icon-192.png'];
 const HOME = new URL('./', registration.scope).href, SHELL = new Set([HOME, new URL('manifest.webmanifest', HOME).href, ...FILES.map(f => new URL(AT + f, HOME).href)]), VOICE = /\/voice-\w\w\.(bin|json)$/;

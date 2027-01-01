@@ -87,11 +87,12 @@ public class MainActivity extends Activity {
      * Map tiles, roads and addresses for the country, from services that need no key. They ask callers to name themselves, to keep what they
      * already have (the HTTP cache below follows their cache headers) and, for addresses, to ask at most once a second.
      */
-    private static final String AGENT = "biu-nav/3.5 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
+    private static final String AGENT = "biu-nav/3.6 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
     private static final String[] ROADS = { "https://routing.openstreetmap.de/routed-car/", "https://router.project-osrm.org/" };
     private static long lastAddress;
     private static WebResourceResponse net(String path, Uri u) {
         if (path.matches("tile/\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png")) return pass("https://tile.openstreetmap.org/" + path.substring(5), "image/png");
+        if (path.matches("names/\\d{1,5}/\\d{1,5}")) return pass("https://vector.openstreetmap.org/shortbread_v1/14/" + path.substring(6) + ".mvt", "application/octet-stream");
         if (path.matches("osrm/foot/[0-9.,;\\-]{10,80}")) return pass("https://routing.openstreetmap.de/routed-foot/route/v1/driving/" + path.substring(10) + "?overview=full&geometries=polyline&steps=false", "application/json");
         if (path.matches("osrm/(route|table)/[0-9.,;\\-]{10,260}")) {
             boolean route = path.startsWith("osrm/route/"); String p = path.substring(11), q = route ? "?overview=false&steps=true&geometries=polyline&alternatives=" + (p.indexOf(';') == p.lastIndexOf(';') ? "3" : "false") : "?sources=0&annotations=duration"; WebResourceResponse r = null;
@@ -120,7 +121,7 @@ public class MainActivity extends Activity {
                 InputStream in = c.getInputStream(); java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
                 while ((n = in.read(b)) > 0) out.write(b, 0, n);
                 in.close(); String keep = c.getHeaderField("Cache-Control");
-                return new WebResourceResponse(type, type.startsWith("image") ? null : "utf-8", 200, "OK", Collections.singletonMap("Cache-Control", keep == null ? "no-store" : keep), new ByteArrayInputStream(out.toByteArray()));
+                return new WebResourceResponse(type, type.startsWith("image") || type.endsWith("octet-stream") ? null : "utf-8", 200, "OK", Collections.singletonMap("Cache-Control", keep == null ? "no-store" : keep), new ByteArrayInputStream(out.toByteArray()));
             }
         } catch (IOException e) { /* the page says that there is no connection */ } finally { if (c != null) c.disconnect(); }
         return answer(502, "Bad Gateway", new ByteArrayInputStream(new byte[0]));

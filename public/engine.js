@@ -294,5 +294,31 @@ globalThis.Engine = (() => {
   }
   /** Minutes of the week at which cars may enter; the gates differ from those for people. */
   const carGateOpen = (g, t) => { const h = t.dow === 6 ? null : t.dow === 5 ? g.fri : g.week; return h === 'all' || !!h && t.min >= h[0] && t.min < h[1]; };
-  return { footPath, transit, roadNews, carGateOpen, driveInside, detours, driveGuide, driveLeft, guide, along, locate, parsePoint, offPath, normalize, parking, PARKING_URL, israel, gateOpen, shuttleRuns, route, plan, dist, graph, HEADWAY };
+  /**
+   * Street names and house numbers out of one vector map tile (Mapbox Vector Tile, Shortbread schema) of OpenStreetMap.
+   * Returns { streets: [{ name, en, kind, path: [[lat, lon], ...] }], houses: [{ num, lat, lon }] }.
+   */
+  function names(buffer, z, x, y) {
+    const B = new Uint8Array(buffer), text = new TextDecoder(), out = { streets: [], houses: [] };
+    const reader = (i, end) => ({
+      more: () => i < end, skip(t) { if (t === 0) this.int(); else if (t === 1) i += 8; else if (t === 2) i += this.int(); else if (t === 5) i += 4; else throw Error('tile'); },
+      int() { let v = 0, m = 1, b; do { if (i >= end) throw Error('tile'); b = B[i++]; v += (b & 127) * m; m *= 128; } while (b > 127); return v; },
+      part() { const n = this.int(), a = i; i += n; if (i > end) throw Error('tile'); return [a, i]; } });
+    const each = (span, f) => { const r = reader(...span); while (r.more()) { const k = r.int(); if (f(k >> 3, r, k & 7) === undefined) r.skip(k & 7); } }, str = span => text.decode(B.subarray(...span));
+    const n = 2 ** z, place = (px, py, size) => [Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + py / size) / n))) * 180 / Math.PI, (x + px / size) / n * 360 - 180];
+    each([0, B.length], (id, r) => {
+      if (id !== 3) return; const span = r.part(); let layer = '', size = 4096; const keys = [], values = [], features = [];
+      each(span, (id, r) => { if (id === 1) layer = str(r.part()); else if (id === 2) features.push(r.part()); else if (id === 3) keys.push(str(r.part())); else if (id === 5) size = r.int(); else if (id === 4) { let v = null; each(r.part(), (id, r, t) => { if (id === 1) v = str(r.part()); else if ((id === 4 || id === 5) && t === 0) v = r.int(); else return; return 1; }); values.push(v); } else return; return 1; });
+      if (layer !== 'street_labels' && layer !== 'addresses') return 1;
+      for (const f of features) {
+        const tags = {}, lines = []; let geo = null; each(f, (id, r) => { if (id === 2) { const t = reader(...r.part()); while (t.more()) { const k = keys[t.int()]; tags[k] = values[t.int()]; } } else if (id === 4) geo = r.part(); else return; return 1; }); if (!geo) continue;
+        const g = reader(...geo), turn = v => v % 2 ? -(v + 1) / 2 : v / 2; let cx = 0, cy = 0; while (g.more()) { const c = g.int(), what = c & 7; for (let k = c >> 3; k > 0 && what < 3; k--) { cx += turn(g.int()); cy += turn(g.int()); if (what === 1) lines.push([]); lines.at(-1)?.push([cx, cy]); } }
+        if (layer === 'addresses') { const [q] = lines[0] ?? []; if (tags.housenumber && q && q[0] >= 0 && q[1] >= 0 && q[0] < size && q[1] < size) { const [lat, lon] = place(...q, size); out.houses.push({ num: String(tags.housenumber), lat, lon }); } }
+        else if (tags.name) for (const l of lines) if (l.length > 1) out.streets.push({ name: tags.name, en: tags.name_en || '', kind: tags.kind ?? '', path: l.map(q => place(...q, size)) });
+      }
+      return 1;
+    });
+    return out;
+  }
+  return { names, footPath, transit, roadNews, carGateOpen, driveInside, detours, driveGuide, driveLeft, guide, along, locate, parsePoint, offPath, normalize, parking, PARKING_URL, israel, gateOpen, shuttleRuns, route, plan, dist, graph, HEADWAY };
 })();
