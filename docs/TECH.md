@@ -46,3 +46,9 @@
 - `public/voice-ar.*`: ‏CC BY-NC-SA 4.0.
 - הגופן Rubik בתוך `public/rubik.css`: ‏SIL Open Font License 1.1.
 - דוגמאות של תשובות משירותים חיצוניים (`src/*.sample.json`, `test/osrm.sample.json`) ו-`data/official.txt`: שייכות למקורות שלהן.
+
+## בתים מחוץ לקמפוס
+`tools/town.py` מחלץ את קווי המתאר של הבתים מתמונת המפה של OpenStreetMap ושומר אותם ב-`data/town.json` (© תורמי OpenStreetMap, ‏ODbL 1.0). מספר הקומות הוא הערכה לפי שטח הבית, ולא נתון אמיתי.
+
+## פרטיות
+הנתונים נשמרים ב-`localStorage` בשמות שמתחילים ב-`biu-nav.`. כותרת Content-Security-Policy בדף מתירה פנייה רק לארבעת השירותים שמופיעים ב-[PRIVACY.md](../PRIVACY.md), ובדיקה אוטומטית משווה ביניהם. ה-service worker שומר רק את קובצי האפליקציה.

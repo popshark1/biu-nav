@@ -1,11 +1,11 @@
 {
-  const { LANG, T, translate, lookup } = I18N, tr = s => s ? lookup(LANG, s) : s;
+  const { LANG, STORE, T, translate, lookup } = I18N, tr = s => s ? lookup(LANG, s) : s;
   /* language, direction, text size and contrast, before anything is drawn */
   { const r = document.documentElement, W = /[א-ת]/, rtl = LANG === 'he' || LANG === 'ar'; r.lang = LANG; r.dir = rtl ? 'rtl' : 'ltr';
-    const get = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }; r.style.setProperty('--fs', get('size') ?? 1); r.classList.toggle('contrast', !!get('contrast')); r.classList.toggle('calm', !!get('calm'));
+    const get = k => { try { return JSON.parse(localStorage.getItem(STORE + k)); } catch { return null; } }; r.style.setProperty('--fs', get('size') ?? 1); r.classList.toggle('contrast', !!get('contrast')); r.classList.toggle('calm', !!get('calm'));
     if (LANG !== 'he') { const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); while (walk.nextNode()) { const n = walk.currentNode; if (W.test(n.data) && !/SCRIPT|STYLE/.test(n.parentElement.tagName)) n.data = tr(n.data); } for (const e of document.querySelectorAll('[aria-label]')) e.setAttribute('aria-label', tr(e.getAttribute('aria-label'))); document.title = tr(document.title); } }
   const $ = id => document.getElementById(id), E = Engine, C = CAMPUS, NS = 'http://www.w3.org/2000/svg';
-  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+  const load = (k, d) => { try { return JSON.parse(localStorage.getItem(STORE + k)) ?? d; } catch { return d; } }, save = (k, v) => { try { localStorage.setItem(STORE + k, JSON.stringify(v)); } catch {} };
   const el = (t, p = {}, ...k) => { const e = Object.assign(document.createElement(t), p); e.append(...k); return e; };
   const svg = (t, a, text) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
   const clock = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
@@ -29,17 +29,17 @@
   const layers = { traffic: true, shuttle: false, photo: true, ...load('layers', {}) };
 
   /* ---------- live data: our server, the Android wrapper, or the source itself ---------- */
-  const SRC = 'https://biu.tracer.co.il/api', inApp = location.hostname === 'biunav.local';
+  const SRC = 'https://biu.tracer.co.il/api', inApp = location.hostname === 'biunav.local', isFile = location.protocol === 'file:', isPages = !!document.querySelector('base');   // isPages: the public page, which has no live data
   let feed = null, slow = { at: 0 };
   const json = async u => { const r = await fetch(u, { signal: AbortSignal.timeout?.(9000) }); if (!r.ok) throw Error(r.status); return r.json(); };
   const raw = base => async () => {
     if (Date.now() - slow.at > 6e5) slow = { at: Date.now(), stations: await json(base + '/stations'), messages: await json(base + '/messages').catch(() => null) };
     return { source: 'live', ...E.normalize({ stations: slow.stations, messages: slow.messages, live: await json(base + '/live') }) };
   };
-  const feeds = inApp ? [raw('/api')] : [async () => { const d = await json('api/v1/snapshot'); if (!d.stops) throw 0; if (d.stale) throw Error('stale'); return d; }, raw('api'), raw(SRC)];
+  const feeds = isPages ? [] : inApp ? [raw('/api')] : isFile ? [raw(SRC)] : [async () => { const d = await json('api/v1/snapshot'); if (!d.stops) throw 0; if (d.stale) throw Error('stale'); return d; }, raw('api')];
   async function poll() {
     if (!document.hidden) {
-      for (const f of feed ? [feed] : location.protocol === 'file:' ? feeds.slice(2) : feeds) { try { data = await f(); got = Date.now(); feed = f; break; } catch { feed = null; slow.at = data ? slow.at : 0; } }
+      for (const f of feed ? [feed] : feeds) { try { data = await f(); got = Date.now(); feed = f; break; } catch { feed = null; slow.at = data ? slow.at : 0; } }
       tried = true;
       tick();
     }
@@ -49,14 +49,14 @@
   let lots = load('lots', null), lotsFail = '';
   const slowJson = async u => { const r = await fetch(u, { signal: AbortSignal.timeout?.(45000) }), body = await r.json().catch(() => null); if (!r.ok || !body) throw Error(body?.error ?? `HTTP ${r.status}`); return body; };
   const direct = async () => E.parking(await slowJson(E.PARKING_URL));
-  const lotFeeds = inApp ? [async () => E.parking(await slowJson('/api/parking'))] : [...(location.protocol === 'file:' ? [] : [async () => (await slowJson('api/v1/parking')).parking ?? E.parking(0), async () => E.parking(await slowJson('api/parking'))]), direct];
+  const lotFeeds = isPages ? [] : inApp ? [async () => E.parking(await slowJson('/api/parking'))] : isFile ? [direct] : [async () => (await slowJson('api/v1/parking')).parking ?? E.parking(0), async () => E.parking(await slowJson('api/parking'))];
   let lotTimer = 0;
   async function pollLots() {
     clearTimeout(lotTimer);
     if (!document.hidden) {
       const why = []; let got = null;
       for (const f of lotFeeds) try { got = await f(); break; } catch (e) { why.push(e.message); }
-      if (got) { lots = got; save('lots', lots); } lotsFail = got ? '' : why[0]; lotCheck(); show(); draw();
+      if (got) { lots = got; save('lots', lots); } lotsFail = got ? '' : why[0] ?? ''; lotCheck(); show(); draw();
     }
     clearTimeout(lotTimer); lotTimer = setTimeout(pollLots, lotsFail ? 30000 : 60000);
   }
@@ -93,7 +93,7 @@
   }
   function shut() { if ($('find').hidden) return; $('find').hidden = true; $('q').blur(); }
   const leave = () => history.state?.find ? history.back() : shut();
-  addEventListener('popstate', () => { if (!$('find').hidden) shut(); else if (car) shutCar(); else if (fp) shutStreet(); else if (!$('when').hidden) shutWhen(); else shutEdit(); });
+  addEventListener('popstate', () => { if (!$('find').hidden) shut(); else if (car) shutCar(); else if (fp) shutStreet(); else if (!$('when').hidden) shutWhen(); else if (legal) { legal = false; show(); } else shutEdit(); });
   const recent = () => load('recent', []).map(byId).filter(Boolean).map(p => p.type === 'point' ? point(p.lat, p.lon) : p);
   function search() {
     let text = $('q').value.trim().toLowerCase().replace(/^(בניין|building|مبنى|ሕንፃ)\s*/, ''); const spot = E.parsePoint(text), inRoom = text.match(/^(\d{3,4}[abאב]?)\s*(?:[/\-,]|\s(?:חדר|כיתה|אולם|room|hall|قاعة|غرفة|ክፍል))\s*(\S.*)$/); let roomText = ''; if (!spot && inRoom) { text = inRoom[1]; roomText = inRoom[2]; }
@@ -324,7 +324,7 @@
   }
   function home() {
     const r = recent(), list = [...r, ...QUICK.map(n => byId(n))].filter((p, i, a) => p && a.findIndex(q => q.id === p.id) === i).slice(0, 6), n = coming()[0];
-    return [...(n ? [classCard(n)] : [el('h2', { textContent: T`להגיע בזמן לשיעור` }), el('button', { className: 'act main', type: 'button', textContent: T`הוספת שיעור`, onclick: () => openEdit() })]), el('h3', { textContent: r.length ? T`יעדים אחרונים ונפוצים` : T`יעדים נפוצים` }), el('div', { className: 'grid' }, ...list.map(p => el('button', { className: 'quick', type: 'button', onclick: () => choose('to', p) }, badge(p), el('span', { textContent: brief(title(p)).split(/[,،፣]/)[0] })))), hint(T`אפשר להקיש על כל מקום במפה ולנווט אליו.`)];
+    return [...(n ? [classCard(n)] : [el('h2', { textContent: T`להגיע בזמן לשיעור` }), el('button', { className: 'act main', type: 'button', textContent: T`הוספת שיעור`, onclick: () => openEdit() })]), el('h3', { textContent: r.length ? T`יעדים אחרונים ונפוצים` : T`יעדים נפוצים` }), el('div', { className: 'grid' }, ...list.map(p => el('button', { className: 'quick', type: 'button', onclick: () => choose('to', p) }, badge(p), el('span', { textContent: brief(title(p)).split(/[,،፣]/)[0] })))), hint(T`אפשר להקיש על כל מקום במפה ולנווט אליו.`), ...installPart(), hint(T`מה ששומרים כאן נשאר רק במכשיר הזה.`), legalLink()];
   }
   function mine() {
     const list = coming().filter((n, i, a) => a.findIndex(m => m.c.id === n.c.id) === i), u = byId(load('usual', null));
@@ -339,7 +339,7 @@
   function shutEdit() { if ($('edit').hidden) return; $('edit').hidden = true; draft = null; show(); }
   function drawEdit() { $('cplace').textContent = draft.to ? brief(byId(draft.to).label) : T`בחירת בניין`; $('cdays').replaceChildren(...DAYS.slice(0, 6).map((d, i) => { const b = el('button', { type: 'button', textContent: d, onclick: () => { draft.days = draft.days.includes(i) ? draft.days.filter(x => x !== i) : [...draft.days, i].sort(); drawEdit(); } }); b.setAttribute('aria-pressed', draft.days.includes(i)); return b; })); }
   $('cplace').onclick = () => ask('class'); $('cback').onclick = () => history.back();
-  $('ef').onsubmit = e => { e.preventDefault(); const c = { ...draft, name: $('cname').value.trim(), room: $('croom').value.trim(), time: $('ctime').value, ...(draft.date == null ? {} : { date: $('cdate').value, end: $('cend').value }) }, miss = !c.to ? T`צריך לבחור בניין.` : !c.time ? T`צריך לבחור שעה.` : c.date === '' ? T`צריך לבחור תאריך.` : c.date && c.end && c.end <= c.time ? T`שעת הסיום צריכה להיות אחרי ההתחלה.` : !c.date && !c.days.length ? T`צריך לבחור לפחות יום אחד.` : ''; $('cwarn').textContent = miss; $('cwarn').hidden = !miss; if (miss) return; save('classes', [...classes().filter(x => x.id !== c.id), c]); history.back(); };
+  $('ef').onsubmit = e => { e.preventDefault(); const c = { ...draft, name: $('cname').value.trim(), room: $('croom').value.trim(), time: $('ctime').value, ...(draft.date == null ? {} : { date: $('cdate').value, end: $('cend').value }) }, miss = !c.to ? T`צריך לבחור בניין.` : !c.time ? T`צריך לבחור שעה.` : c.date === '' ? T`צריך לבחור תאריך.` : c.date && c.end && c.end <= c.time ? T`שעת הסיום צריכה להיות אחרי ההתחלה.` : !c.date && !c.days.length ? T`צריך לבחור לפחות יום אחד.` : ''; $('cwarn').textContent = miss; $('cwarn').hidden = !miss; if (miss) return; save('classes', [...classes().filter(x => x.id !== c.id), c]); keep(); history.back(); };
   $('cdel').onclick = () => { save('classes', classes().filter(x => x.id !== draft.id)); history.back(); };
 
   function card(p) {                                                      // what was tapped on the map
@@ -492,10 +492,49 @@
     ...buses()];
   }
   const again = () => { save('back', tab); location.reload(); };
+  /* ---------- installing, keeping and erasing ---------- */
+  let installer = null, kept = null, showHow = false, erase = false, legal = false; const installed = inApp || isFile || matchMedia('(display-mode:standalone)').matches || navigator.standalone === true;
+  const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; show(); }); addEventListener('appinstalled', () => { installer = null; save('noinstall', true); keep(); show(); });
+  /** Asks the browser not to clear the data by itself. */
+  const keep = () => { if (!inApp && !isFile) navigator.storage?.persist?.().then(v => { kept = v; }).catch(() => {}); }; if (!inApp && !isFile) navigator.storage?.persisted?.().then(v => { kept = v; }).catch(() => {});
+  function installPart(asked) {
+    if (installed || (!asked && (load('noinstall', false) || !(installer || isApple)))) return [];
+    const how = isApple ? T`ב-Safari: כפתור השיתוף, ואז "הוספה למסך הבית".` : T`בתפריט הדפדפן: "התקנת האפליקציה" או "הוספה למסך הבית".`;
+    return [el('div', { className: 'next' }, el('h2', { textContent: T`התקנה כאפליקציה` }), el('p', { textContent: T`השיעורים וההגדרות נשמרים לאורך זמן, והאפליקציה נפתחת מהמסך הראשי וגם בלי אינטרנט.` }),
+      ...(showHow || (asked && !installer) ? [el('p', { textContent: how }), ...(isApple ? [el('p', { className: 'sub', textContent: T`באייפון לאפליקציה המותקנת יש אחסון נפרד מהדפדפן. כדאי להתקין לפני שמזינים שיעורים.` })] : [])] : []),
+      ...(installer || !(showHow || asked) ? [el('button', { className: 'act main', type: 'button', textContent: T`התקנה`, onclick: async () => { if (!installer) { showHow = true; return show(); } const p = installer; installer = null; await p.prompt(); show(); } })] : []),
+      ...(asked ? [] : [el('button', { className: 'link', type: 'button', textContent: T`לא עכשיו`, onclick: () => { save('noinstall', true); show(); } })]))];
+  }
+  async function forget() {
+    try { for (const k of Object.keys(localStorage)) if (k.startsWith(STORE) && k !== STORE + 'v') localStorage.removeItem(k); } catch {}
+    try { for (const k of await caches.keys()) if (/^(biu-)?nav-/.test(k)) await caches.delete(k); } catch {} if (inApp) await fetch('/api/forget').catch(() => {});
+    location.reload();
+  }
+  const openLegal = () => { legal = true; history.pushState({ legal: 1 }, ''); show(); $('body').scrollTop = 0; size(2); }, legalLink = () => el('button', { className: 'link', type: 'button', textContent: T`מדיניות פרטיות`, onclick: openLegal });
+  function policy() {
+    const p = (...t) => el('p', { className: 'say' }, ...t), h = t => el('h3', { textContent: t }), a = (href, t) => el('li', {}, el('a', { href, target: '_blank', rel: 'noopener', textContent: t }));
+    return [el('button', { className: 'link', type: 'button', textContent: T`חזרה`, onclick: () => history.back() }), el('h2', { textContent: T`מדיניות פרטיות` }), el('p', { className: 'sub', textContent: T`עודכן ב-1.1.2027` }),
+      p(T`אין באפליקציה הרשמה, עוגיות, פרסומות או כלי מעקב, ואין לנו שרת שאוסף מידע. משתמש אחד לא יכול לראות מידע של משתמש אחר.`),
+      h(T`מה נשמר במכשיר`), p(T`שיעורים ומבחנים, מקום היציאה הקבוע, יעדים וכתובות אחרונים וההגדרות. הם נשמרים באחסון של הדפדפן או של האפליקציה, ולא נשלחים אלינו.`), p(T`מי שמשתמש באותו מכשיר ובאותו פרופיל דפדפן יכול לראות אותם. במחשב משותף כדאי למחוק אותם בסיום.`),
+      h(T`מה נשלח לשירותים חיצוניים`), p(T`חיפוש בניין, חדר או תחנה וניווט בתוך הקמפוס נעשים במכשיר. בפעולות האלה המכשיר פונה ישירות לשירות חיצוני:`),
+      el('ul', { className: 'points' }, ...[T`חיפוש כתובת: הטקסט שנכתב נשלח ל-Nominatim של OpenStreetMap.`, T`דרך מחוץ לקמפוס, ברכב או ברגל: נקודת המוצא והיעד נשלחים לשירות המסלולים של FOSSGIS.`, T`תחבורה ציבורית: המוצא, היעד והשעה נשלחים ל-Transitous.`, T`מפה מחוץ לקמפוס: האזור שמוצג נשלח ל-OpenStreetMap כדי לקבל את תמונות המפה.`, ...(inApp ? [T`נתוני שאטלים, חניונים ומבזקים נטענים מהאתרים שלהם, בלי מידע עליך. אם שירות המסלולים לא עונה, הבקשה נשלחת לשרת של פרויקט OSRM.`] : [])].map(t => el('li', { textContent: t }))),
+      p(T`כל שירות רואה גם את כתובת ה-IP, ועשוי לשמור את הבקשה לפי המדיניות שלו. שמות השיעורים ומספרי החדרים לא נשלחים.`), p(T`אם נשמר מקום יציאה קבוע מחוץ לקמפוס, הבקשות נשלחות גם כשמוצג השיעור הקרוב.`),
+      h(T`מיקום`), p(T`המיקום מתבקש רק כשבוחרים "המיקום שלי" או ניווט לפי מיקום, והוא לא נשמר. מחוץ לקמפוס הוא נשלח כנקודת מוצא, כמו שכתוב למעלה.`),
+      ...(inApp ? [] : [h(T`אחסון האתר`), p(T`האתר נמצא ב-GitHub Pages, ו-GitHub עשויה לרשום את כתובת ה-IP של מי שנכנס.`)]),
+      h(T`מחיקה`), p(T`הכפתור "מחיקת כל המידע שלי" בהגדרות מוחק את מה שנשמר במכשיר. מידע שכבר נשלח לשירות חיצוני כפוף למדיניות של אותו שירות.`),
+      h(T`שאלות`), p(T`אפשר לפנות דרך GitHub. הפניות שם ציבוריות, ולכן לא כדאי לכתוב בהן פרטים אישיים.`),
+      el('ul', { className: 'points' }, a('https://osmfoundation.org/wiki/Privacy_Policy', T`מדיניות הפרטיות של OpenStreetMap`), a('https://routing.openstreetmap.de/about.html', T`על שירות המסלולים של FOSSGIS`), a('https://transitous.org/', 'Transitous'), a('https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement', T`הצהרת הפרטיות של GitHub`), a('https://github.com/popshark1/biu-nav/issues', T`פנייה דרך GitHub`))];
+  }
+  function dataPart() {
+    return [el('h3', { textContent: T`המידע שלי` }), hint(T`השיעורים, היעדים וההגדרות נשמרים רק במכשיר הזה.`), ...(installed || kept == null ? [] : [hint(kept ? T`הדפדפן אישר לשמור אותם באופן קבוע.` : T`הדפדפן עלול למחוק אותם אחרי זמן בלי שימוש. התקנה כאפליקציה מקטינה את הסיכוי לכך.`)]),
+      ...(erase ? [el('p', { className: 'warn', textContent: T`למחוק את כל השיעורים, המבחנים, היעדים וההגדרות? אי אפשר לשחזר.` }), el('div', { className: 'acts' }, el('button', { className: 'act main', type: 'button', textContent: T`כן, למחוק`, onclick: forget }), el('button', { className: 'act', type: 'button', textContent: T`ביטול`, onclick: () => { erase = false; show(); } }))]
+        : [el('div', { className: 'acts' }, el('button', { className: 'act', type: 'button', textContent: T`מחיקת כל המידע שלי`, onclick: () => { erase = true; show(); } }), el('button', { className: 'act', type: 'button', textContent: T`מדיניות פרטיות`, onclick: openLegal }))])];
+  }
   function settings() {
     const row = (name, opts, key, now, after) => el('div', { className: 'opt' }, el('h3', { textContent: name }), el('div', { className: 'seg' }, ...opts.map(([v, label, lang]) => { const b = el('button', { type: 'button', textContent: label, lang: lang ?? '', onclick: () => { save(key, v); (after ?? again)(); } }); b.setAttribute('aria-pressed', v === now); return b; })));
     const yes = [[true, T`פועל`], [false, T`כבוי`]];
-    return [el('h2', { textContent: T`הגדרות` }),
+    return [el('h2', { textContent: T`הגדרות` }), ...installPart(true), ...dataPart(),
       row(T`שפה`, [['he', T`עברית`, 'he'], ['en', 'English', 'en'], ['ar', 'العربية', 'ar'], ['am', 'አማርኛ', 'am']], 'lang', LANG),
       row(T`אישור כניסה ברכב לאוניברסיטה`, [[false, T`אין`], [true, T`יש`]], 'permit', load('permit', false), () => { lotPick = null; if (sel.from && sel.to) { lastPlan = compute(); options = lastPlan.list; rechoose(); } show(); draw(); }), hint(T`כשיש אישור, הניווט ברכב מסתיים בחניון פנימי של האוניברסיטה.`),
       row(T`גודל טקסט`, [[1, T`רגיל`], [1.2, T`גדול`], [1.4, T`גדול מאוד`]], 'size', FS), row(T`ניגודיות גבוהה`, yes, 'contrast', contrast), row(T`פחות תנועה באפליקציה`, yes, 'calm', load('calm', false), () => show()),
@@ -521,10 +560,10 @@
     $('timetext').textContent = !hour ? T`יציאה עכשיו` : goAt ? T`לצאת ב-${whenText()}` : T`להגיע עד ${whenText()}`; $('timebox').classList.toggle('on', !!hour);
     $('pacetext').textContent = $('pace').selectedOptions[0].textContent; $('stepbox').classList.toggle('on', $('nosteps').checked);
     for (const b of document.querySelectorAll('nav button')) b.setAttribute('aria-selected', b.dataset.tab === tab);
-    fill($('body'), tab === 'mine' ? mine() : tab === 'set' ? settings() : tab === 'in' ? entrances() : peek ? card(peek) : !sel.to ? home() : !sel.from ? needStart() : trip());
+    fill($('body'), tab === 'mine' ? mine() : legal ? policy() : tab === 'set' ? settings() : tab === 'in' ? entrances() : peek ? card(peek) : !sel.to ? home() : !sel.from ? needStart() : trip());
   }
   const showLive = () => { if (sel.to && tab !== 'in' && options[chosen]?.mode !== 'shuttle') $('live').hidden = true; };
-  function setTab(t, at = 1) { const same = t === tab; tab = t; peek = null; show(); if (!same) $('body').scrollTop = 0; size(at); }
+  function setTab(t, at = 1) { const same = t === tab; tab = t; peek = null; legal = erase = false; show(); if (!same) $('body').scrollTop = 0; size(at); }
   for (const b of document.querySelectorAll('nav button')) b.onclick = () => { setTab(b.dataset.tab); tab === 'go' ? fit() : start(); };
   function tick() {
     const ok = fresh(), on = ok ? data.vehicles.filter(v => v.state === 'moving') : [];
@@ -770,7 +809,7 @@
   const SIGN = { left: 'M15 20v-8a3 3 0 0 0-3-3H5M9 5 5 9l4 4', right: 'M9 20v-8a3 3 0 0 1 3-3h7M15 5l4 4-4 4', back: 'M8 20V9a4 4 0 0 1 8 0v6M12 12l4 4 4-4', board: 'M4 5h16v12H4zM4 11h16M8 20v-3M16 20v-3', alight: 'M4 5h16v12H4zM4 11h16M8 20v-3M16 20v-3', arrive: 'M6 21V4h12l-3 4 3 4H6', on: 'M12 20V5M6 11l6-6 6 6' };
   let street = null, fp = null;                                            // fp: { guide, s, live, play, look, head, ... } while the view is open
   const awake = on => { if (inApp) fetch('/api/awake/' + on).catch(() => {}); };
-  const dest = () => fp?.to ?? sel.to, IMG = S.image, modelled = (x, y) => x > IMG[0] + 45 && y > IMG[1] + 45 && x < IMG[0] + IMG[2] - 45 && y < IMG[1] + IMG[2] - 45;
+  const dest = () => fp?.to ?? sel.to, BOX = S.area, modelled = (x, y) => x > BOX[0] + 90 && y > BOX[1] + 90 && x < BOX[0] + BOX[2] - 90 && y < BOX[1] + BOX[3] - 90;   // where the 3D town is
   /** o and to: another walk than the chosen one, such as to the bus stop. */
   function openStreet(o = options[chosen], to = null) {
     if (!o || o.mode === 'car' || o.mode === 'transit') return; sound(); $('fp').hidden = false; $('stage').inert = $('sheet').inert = true;
@@ -859,5 +898,8 @@
   $('pace').value = load('pace', '1'); $('nosteps').checked = load('steps', false);
   history.replaceState(null, ''); { const b = load('back', null); if (b) { save('back', null); tab = b; } } tick(); size(1); start(); document.fonts?.ready.then(() => size(level));
   poll(); pollLots(); pollNews(); setInterval(() => { if (!document.hidden) pollNews(); }, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) { tick(); if (Date.now() - newsAt > 3e5) pollNews(); } });
-  if (!inApp && location.protocol !== 'file:') navigator.serviceWorker?.register('sw.js').catch(() => {});
+  if (!inApp && !isFile && navigator.serviceWorker) {                       // works offline; the public page sits one folder above its files
+    navigator.serviceWorker.register(isPages ? '../sw.js' : 'sw.js').catch(() => {});
+    if (isPages) navigator.serviceWorker.getRegistrations().then(l => l.forEach(r => { if (new URL(r.scope).pathname === new URL('./', document.baseURI).pathname) r.unregister(); })).catch(() => {});
+  }
 }

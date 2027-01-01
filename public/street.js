@@ -1,24 +1,24 @@
 /* First-person view of a route: the campus in 3D, drawn with WebGL. No libraries.
-   Positions are map units (see app.js): x east, y south, one unit = 1.11 m. Outlines are real (OpenStreetMap); heights, facades and trees are illustrative. */
+   Positions are map units (see app.js): x east, y south, one unit = 1.11 m. Outlines are real (OpenStreetMap), on the campus and in the town around it; heights, facades and trees are illustrative. */
 globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
   const gl = canvas.getContext('webgl', { antialias: true, alpha: false }); if (!gl) return null;
-  const S = C.shapes, [IX, IY, IU] = S.image;
+  const S = C.shapes, [IX, IY, IU] = S.image, [AX, AY, AW, AH] = S.area;
   const VS = `attribute vec3 p,c,t;uniform mat4 m;uniform vec3 eye,right;varying vec3 vc,vt,vp;varying float d;void main(){vec3 q=p;if(t.z<-3.5)q+=right*c.x+vec3(0.,c.y,0.);gl_Position=m*vec4(q,1.);vc=c;vt=t;vp=q;d=distance(q,eye);}`;
   // vt: along the wall, height, and what it is: building index, -2 route, -3 ground, -4 tree
-  const FS = `precision highp float;varying vec3 vc,vt,vp;varying float d;uniform float goal,a,now,pic;uniform vec3 haze;uniform sampler2D land,tree;
+  const FS = `precision highp float;varying vec3 vc,vt,vp;varying float d;uniform float goal,a,now,pic;uniform vec3 haze;uniform sampler2D land,tree,wide;uniform float pic2;
     float h1(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
     float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y);}
     void main(){vec3 c=vc;
     if(vt.z<-3.5){vec4 x=texture2D(tree,vt.xy);if(x.a<.5)discard;c=x.rgb*1.06;}
-    else if(vt.z<-2.5){vec2 u=(vp.xz-vec2(${IX}.,${IY}.))/${IU}.;c=vec3(.64,.65,.55);if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)c=mix(c,texture2D(land,u).rgb,pic);
+    else if(vt.z<-2.5){vec2 u=(vp.xz-vec2(${IX}.,${IY}.))/${IU}.;c=vec3(.64,.65,.55);vec2 o=(vp.xz-vec2(${AX.toFixed(1)},${AY.toFixed(1)}))/vec2(${AW.toFixed(1)},${AH.toFixed(1)});if(o.x>0.&&o.y>0.&&o.x<1.&&o.y<1.)c=mix(c,texture2D(wide,o).rgb,pic2);if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.)c=mix(c,texture2D(land,u).rgb,pic);
       float k=smoothstep(45.,4.,d);c*=1.+k*(.20*(n2(vp.xz*9.)-.5)+.16*(n2(vp.xz*31.)-.5));}
     else if(vt.z<-1.5){float k=fract((vt.x+abs(vt.y)*1.4)/5.-now);c=mix(c,vec3(1.),step(.72,k)*step(abs(vt.y),.55)*smoothstep(90.,40.,d));}
-    else{float s=h1(vec2(vt.z,3.)),near=smoothstep(170.,40.,d);c*=.93+.14*s;
+    else{float who=floor(vt.z+.5),s=h1(vec2(mod(who,97.),3.)),near=smoothstep(170.,40.,d);c*=.93+.14*s;
       if(vt.y>0.){vec2 b=vec2(vt.x/.95,vt.y/.5);b.x+=.5*mod(floor(b.y),2.);vec2 j=fract(b);float seam=smoothstep(.0,.05,j.x)*smoothstep(.0,.09,j.y);
         c*=mix(1.,(.93+.07*seam)*(.94+.12*h1(floor(b))),smoothstep(60.,12.,d));
         float fl=3.1,w=2.7+s*1.1;vec2 g=vec2(fract(vt.x/w),fract(vt.y/fl)),id=floor(vec2(vt.x/w,vt.y/fl));
         float e=.012+d*.0009,fr=smoothstep(.20-e,.20+e,g.x)*smoothstep(.80+e,.80-e,g.x)*smoothstep(.30-e,.30+e,g.y)*smoothstep(.84+e,.84-e,g.y),gs=smoothstep(.235-e,.235+e,g.x)*smoothstep(.765+e,.765-e,g.x)*smoothstep(.335-e,.335+e,g.y)*smoothstep(.805+e,.805-e,g.y)*(1.-smoothstep(.012+e,.012,abs(g.x-.5))*.8);
-        vec3 glass=mix(vec3(.16,.21,.26),vec3(.55,.68,.78),clamp(g.y*.75+.25*h1(id+vt.z),0.,1.))*(.7+.5*h1(id*1.7+vt.z));
+        vec3 glass=mix(vec3(.16,.21,.26),vec3(.55,.68,.78),clamp(g.y*.75+.25*h1(id+mod(who,97.)),0.,1.))*(.7+.5*h1(id*1.7+mod(who,97.)));
         c=mix(c,c*.62,fr*near);c=mix(c,glass,gs*mix(.55,1.,near));c*=1.-.28*smoothstep(.30,.22,g.y)*smoothstep(.12,.2,g.y)*step(.2,g.x)*step(g.x,.8)*near;
         c*=.70+.30*smoothstep(0.,3.5,vt.y);c*=.9+.1*n2(vec2(vt.x*.35,vt.y*.2));}
       else c*=.9+.2*n2(vp.xz*1.3);
@@ -29,10 +29,10 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     void main(){vec3 d=normalize(v);float y=max(d.y,0.);vec3 c=mix(haze,vec3(.25,.48,.78),pow(y,.55));vec2 p=d.xz/(y+.12)*1.6;float k=n(p)*.55+n(p*2.1)*.28+n(p*4.3)*.17;c=mix(c,vec3(1.),smoothstep(.52,.80,k)*smoothstep(.02,.25,y)*.85);gl_FragColor=vec4(c,1.);}`;
   const make = (v, f) => { const P = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); gl.attachShader(P, o); } gl.linkProgram(P); return gl.getProgramParameter(P, gl.LINK_STATUS) ? P : null; };
   const P = make(VS, FS), Q = make(SV, SF); if (!P || !Q) return null;
-  const at = (p, ...n) => Object.fromEntries(n.map(k => [k, gl.getUniformLocation(p, k)])), U = at(P, 'm', 'eye', 'right', 'goal', 'a', 'now', 'pic', 'haze', 'land', 'tree'), V = at(Q, 'r', 'haze'), A = ['p', 'c', 't'].map(n => gl.getAttribLocation(P, n)), B = gl.getAttribLocation(Q, 's');
+  const at = (p, ...n) => Object.fromEntries(n.map(k => [k, gl.getUniformLocation(p, k)])), U = at(P, 'm', 'eye', 'right', 'goal', 'a', 'now', 'pic', 'haze', 'land', 'tree', 'wide', 'pic2'), V = at(Q, 'r', 'haze'), A = ['p', 'c', 't'].map(n => gl.getAttribLocation(P, n)), B = gl.getAttribLocation(Q, 's');
   const mesh = list => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(list), gl.STATIC_DRAW); return { b, n: list.length / 9 }; };
   const paint = o => { if (!o?.n) return; gl.bindBuffer(gl.ARRAY_BUFFER, o.b); A.forEach((a, i) => gl.vertexAttribPointer(a, 3, gl.FLOAT, false, 36, i * 12)); gl.drawArrays(gl.TRIANGLES, 0, o.n); };
-  let pic = 0;
+  let pic = 0, pic2 = 0;
   function picture(unit, src, done) {
     const t = gl.createTexture(), im = new Image(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     im.onload = () => { let s = im; const two = n => (n & (n - 1)) === 0; if (!two(im.width) || !two(im.height)) { s = document.createElement('canvas'); s.width = 2 ** Math.round(Math.log2(im.width)); s.height = 2 ** Math.round(Math.log2(im.height)); s.getContext('2d').drawImage(im, 0, 0, s.width, s.height); }
@@ -41,7 +41,7 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
       const x = gl.getExtension('EXT_texture_filter_anisotropic'); if (x) gl.texParameterf(gl.TEXTURE_2D, x.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); done?.(); };
     im.src = src;
   }
-  picture(0, 'ground.webp', () => { pic = 1; }); picture(1, 'tree.webp');
+  picture(0, 'ground.webp', () => { pic = 1; }); picture(1, 'tree.webp'); picture(2, 'area.webp', () => { pic2 = 1; });
   const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
   const cross = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
   function ears(poly) {                                                   // ear clipping; outlines are small
@@ -63,7 +63,22 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
       for (const [q, z, t] of [[a, 0, s], [c, 0, s + l], [a, h, s], [a, h, s], [c, 0, s + l], [c, h, s + l]]) w.push(q[0], z, q[1], ...col, t, z + .001, id); s += l; });
     flat(w, p, rgb('#c9c2b4'), h, id); return { id, p, h, n: b.n, c: [0, 1].map(k => p.reduce((t, q) => t + q[k], 0) / p.length) };
   }), walls = mesh(w), tr = [];
-  for (const [x, y, r] of S.trees) { const v = (x * 7 + y * 3) % 1 < .5 ? 0 : .5, hw = r * 1.25, hh = r * 2.5 + 1.2; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]) tr.push(x, 0, y, (a * 2 - 1) * hw, b * hh, 0, v + a * .5, b, -4); }
+  /* the town around: [corners * 16 + floors, x, y, ...] in quarters of a unit */
+  const shorts = s => { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
+  const town = [], tw = [], WALL = [[.93, .90, .84], [.88, .84, .77], [.95, .93, .90], [.84, .78, .69], [.90, .85, .74], [.80, .78, .75]], TILE = [.74, .42, .30];
+  { const v = shorts(C.town.houses); for (let i = 0; i < v.length;) { const n = v[i] >> 4, fl = v[i++] & 15, q = []; for (let k = 0; k < n; k++) q.push([v[i++] / 4, v[i++] / 4]); town.push({ p: area(q) < 0 ? q.reverse() : q, h: fl * 2.8 + .6, fl, c: [0, 1].map(k => q.reduce((t, a) => t + a[k], 0) / n) }); } }
+  town.forEach((b, j) => {
+    const { p, h } = b, id = 1000 + j, tint = WALL[(j * 7 + b.fl) % 6]; let s = 0; const lit = (nx, ny) => .86 + .24 * Math.max(-.6, nx * sun[0] + ny * sun[1]);
+    p.forEach((a, i) => { const c = p[(i + 1) % p.length], l = Math.hypot(c[0] - a[0], c[1] - a[1]); if (!l) return; const k = lit((c[1] - a[1]) / l, -(c[0] - a[0]) / l), col = [tint[0] * k, tint[1] * k, tint[2] * k + (1 - k) * .1];
+      for (const [q, z, t] of [[a, 0, s], [c, 0, s + l], [a, h, s], [a, h, s], [c, 0, s + l], [c, h, s + l]]) tw.push(q[0], z, q[1], ...col, t, z + .001, id); s += l; });
+    if (p.length === 4 && b.fl < 4 && j % 5 < 3) {                         // a tiled roof with a ridge along the longer side
+      const L = i => Math.hypot(p[(i + 1) % 4][0] - p[i][0], p[(i + 1) % 4][1] - p[i][1]), o = L(0) >= L(1) ? 0 : 1, P = i => p[(i + o) % 4], mid = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k], in_ = Math.min(.5, L(1 - o) / 2 / L(o)), e = mid(P(3), P(0), .5), f = mid(P(1), P(2), .5), r1 = mid(e, f, in_), r2 = mid(e, f, 1 - in_), up = h + Math.min(3, L(1 - o) * .22);
+      const face = (...t) => { const [a, , c] = [t[0], 0, t[1]], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1, k = .25 + .9 * lit((c[1] - a[1]) / l, -(c[0] - a[0]) / l); for (const q of t) tw.push(q[0], q[2] ?? h, q[1], TILE[0] * k, TILE[1] * k, TILE[2] * k, 0, 0, id); }, A1 = [...r1, up], A2 = [...r2, up];
+      face(P(0), P(1), A2); face(P(0), A2, A1); face(P(2), P(3), A1); face(P(2), A1, A2); face(P(1), P(2), A2); face(P(3), P(0), A1);
+    } else flat(tw, p, j % 3 ? [.79, .77, .72] : [.70, .68, .64], h, id);
+  });
+  const houses = mesh(tw); tw.length = 0; { const v = shorts(C.town.trees); for (let i = 0; i < v.length; i += 3) S.trees.push([v[i] / 4, v[i + 1] / 4, v[i + 2] / 4]); }
+  for (const [x, y, r] of [...S.trees]) { const v = (x * 7 + y * 3) % 1 < .5 ? 0 : .5, hw = r * 1.25, hh = r * 2.5 + 1.2; for (const [a, b] of [[0, 0], [1, 0], [0, 1], [0, 1], [1, 0], [1, 1]]) tr.push(x, 0, y, (a * 2 - 1) * hw, b * hh, 0, v + a * .5, b, -4); }
   const trees = mesh(tr), full = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, full); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const nameOf = n => lookup(C.buildings.find(b => b.num === n)?.name ?? '').replace(/ ע"ש.*$/, '').split(/[,،፣]/)[0];
   const signs = blocks.filter(b => b.n.length).map(b => ({ block: b, at: b.c, h: b.h, num: b.n.join('/'), name: nameOf(b.n[0]) }));
@@ -95,17 +110,17 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     const haze = [.80, .86, .89]; gl.viewport(0, 0, W, H); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
     gl.useProgram(Q); A.forEach(a => gl.disableVertexAttribArray(a)); gl.enableVertexAttribArray(B); gl.bindBuffer(gl.ARRAY_BUFFER, full); gl.vertexAttribPointer(B, 2, gl.FLOAT, false, 0, 0);
     gl.uniformMatrix3fv(V.r, false, [...rt.map(v => v / sx), ...up.map(v => v / t), ...f.map((v, i) => v - up[i] * shift / t)]); gl.uniform3fv(V.haze, haze); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disableVertexAttribArray(B);
-    gl.useProgram(P); A.forEach(a => gl.enableVertexAttribArray(a)); gl.uniformMatrix4fv(U.m, false, m); gl.uniform3fv(U.eye, eye); gl.uniform3fv(U.right, rt); gl.uniform3fv(U.haze, haze); gl.uniform1f(U.goal, goal); gl.uniform1f(U.now, time); gl.uniform1f(U.a, 1); gl.uniform1f(U.pic, pic); gl.uniform1i(U.land, 0); gl.uniform1i(U.tree, 1);
-    paint(ground); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); paint(walls); gl.disable(gl.CULL_FACE); paint(way); paint(trees);
+    gl.useProgram(P); A.forEach(a => gl.enableVertexAttribArray(a)); gl.uniformMatrix4fv(U.m, false, m); gl.uniform3fv(U.eye, eye); gl.uniform3fv(U.right, rt); gl.uniform3fv(U.haze, haze); gl.uniform1f(U.goal, goal); gl.uniform1f(U.now, time); gl.uniform1f(U.a, 1); gl.uniform1f(U.pic, pic); gl.uniform1i(U.land, 0); gl.uniform1i(U.tree, 1); gl.uniform1i(U.wide, 2); gl.uniform1f(U.pic2, pic2);
+    paint(ground); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.frontFace(gl.CW); paint(walls); paint(houses); gl.disable(gl.CULL_FACE); paint(way); paint(trees);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.GREATER); gl.uniform1f(U.a, .22); paint(way); gl.depthFunc(gl.LEQUAL);
     /* signs */
     cx.clearRect(0, 0, W, H); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.direction = document.documentElement.dir || 'rtl';
-    const see = (x, y, h) => { const c = rows.map(q => q[0] * x + q[1] * h + q[2] * y + q[3]); return c[3] > 1 ? [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H] : null; }, me = [cam.x, cam.y], taken = [];
+    const see = (x, y, h) => { const c = rows.map(q => q[0] * x + q[1] * h + q[2] * y + q[3]); return c[3] > 1 ? [(c[0] / c[3] + 1) / 2 * W, (1 - c[1] / c[3]) / 2 * H] : null; }, me = [cam.x, cam.y], taken = [], close = town.filter(b => Math.hypot(b.c[0] - cam.x, b.c[1] - cam.y) < 200);
     const show = [...signs, ...(flag ? [flag] : [])].map(s => ({ s, d: Math.hypot(s.at[0] - me[0], s.at[1] - me[1]), aim: s.flag || (s.block ? s.block.id === goal : goalAt && Math.hypot(s.at[0] - goalAt[0], s.at[1] - goalAt[1]) < 1) })).filter(q => q.aim || (q.d < 190 && q.d > 6)).sort((a, b) => b.aim - a.aim || a.d - b.d);
     let count = 0;
     for (const { s, d, aim } of show) {
       if (count > 6) break; const p = see(s.at[0], s.at[1], Math.min(s.h + 1, 2 + d * .32)); if (!p || p[0] < 10 || p[0] > W - 10) continue;
-      if (!aim && blocks.some(b => b !== s.block && hits(me, s.at, b.p))) continue;
+      if (!aim && (blocks.some(b => b !== s.block && hits(me, s.at, b.p)) || close.some(b => hits(me, s.at, b.p)))) continue;
       const k = px * size * (aim ? 1.1 : Math.max(.78, 1.05 - d / 500)); cx.font = F.replace('%', 15 * k); const wide = cx.measureText(s.name || s.num).width / 2 + 10 * k, x = Math.min(W - wide - 4, Math.max(wide + 4, p[0])), y = Math.max((cover.top + 54 * size) * px, Math.min(p[1], H - (cover.bottom + 30) * px));
       if (taken.some(q => Math.abs(q[0] - x) < q[2] + wide && Math.abs(q[1] - y) < 50 * k)) continue; taken.push([x, y, wide]); count++;
       pill(x, y, s.name ? [s.num, s.name] : [s.num], aim ? '#c4281b' : '#2c3029', '#fff', k);
@@ -113,6 +128,7 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     /* small map, the way ahead is up */
     const R = 50 * px, ox = W - R - 14 * px, oy = H - cover.bottom * px - R - 14 * px, k = .42 * px; cx.save(); cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.fillStyle = '#f3f0e6'; cx.fill(); cx.save(); cx.clip(); cx.translate(ox, oy); cx.rotate(-th); cx.scale(k, k); cx.translate(-cam.x, -cam.y);
     const trace = p => { cx.beginPath(); p.forEach((q, i) => i ? cx.lineTo(q[0], q[1]) : cx.moveTo(q[0], q[1])); };
+    for (const b of close) { trace(b.p); cx.fillStyle = '#d9d2c4'; cx.fill(); }
     for (const b of blocks) if (Math.hypot(b.c[0] - cam.x, b.c[1] - cam.y) < 200) { trace(b.p); cx.fillStyle = b.id === goal ? '#ffcb1f' : '#cbc1b0'; cx.fill(); }
     trace(pts); cx.strokeStyle = '#1557c0'; cx.lineWidth = 9; cx.lineJoin = 'round'; cx.stroke(); cx.restore();
     cx.beginPath(); cx.arc(ox, oy, R, 0, 7); cx.strokeStyle = '#fff'; cx.lineWidth = 3 * px; cx.stroke(); cx.beginPath(); cx.moveTo(ox, oy - 9 * px); cx.lineTo(ox + 7 * px, oy + 7 * px); cx.lineTo(ox, oy + 3 * px); cx.lineTo(ox - 7 * px, oy + 7 * px); cx.closePath(); cx.fillStyle = '#17181c'; cx.fill(); cx.strokeStyle = '#fff'; cx.lineWidth = 1.5 * px; cx.stroke(); cx.restore();

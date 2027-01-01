@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
                 if (!HOST.equals(u.getHost())) return null;
                 String path = u.getPath() == null || u.getPath().length() < 2 ? "index.html" : u.getPath().substring(1);
                 if (path.startsWith("net/")) return net(path.substring(4), u);
+                if (path.equals("api/forget")) return forget();
                 if (path.startsWith("api/awake/")) return awake(path.endsWith("/1"));
                 return path.equals("api/parking") ? parking() : path.startsWith("api/") ? api(path.substring(4)) : asset(path);
             }
@@ -86,7 +87,7 @@ public class MainActivity extends Activity {
      * Map tiles, roads and addresses for the country, from services that need no key. They ask callers to name themselves, to keep what they
      * already have (the HTTP cache below follows their cache headers) and, for addresses, to ask at most once a second.
      */
-    private static final String AGENT = "biu-nav/3.4 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
+    private static final String AGENT = "biu-nav/3.5 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
     private static final String[] ROADS = { "https://routing.openstreetmap.de/routed-car/", "https://router.project-osrm.org/" };
     private static long lastAddress;
     private static WebResourceResponse net(String path, Uri u) {
@@ -166,6 +167,13 @@ public class MainActivity extends Activity {
     /** The screen stays on while the first-person view is open. */
     private WebResourceResponse awake(final boolean on) {
         runOnUiThread(new Runnable() { @Override public void run() { web.setKeepScreenOn(on); } });
+        return json(200, "OK", "{}");
+    }
+    /** Erases what the system kept of earlier answers: addresses, routes and map pictures. */
+    private WebResourceResponse forget() {
+        android.net.http.HttpResponseCache k = android.net.http.HttpResponseCache.getInstalled();
+        try { if (k != null) { k.delete(); android.net.http.HttpResponseCache.install(new java.io.File(getCacheDir(), "http"), 60L << 20); } } catch (IOException e) { /* works without */ }
+        runOnUiThread(new Runnable() { @Override public void run() { web.clearCache(true); } });
         return json(200, "OK", "{}");
     }
     private static WebResourceResponse api(String name) {

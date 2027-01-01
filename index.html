@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<base href="public/"><title>מגיע בזמן, בר-אילן</title><meta name="theme-color" content="#e3e5dd"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<base href="public/"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://tile.openstreetmap.org; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'self' data: https://nominatim.openstreetmap.org https://routing.openstreetmap.de https://api.transitous.org; object-src 'none'; base-uri 'self'; form-action 'none'"><link rel="apple-touch-icon" href="icon-180.png">
+<title>מגיע בזמן, בר-אילן</title><meta name="theme-color" content="#e3e5dd"><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="icon.svg">
 <link rel="stylesheet" href="rubik.css">
 <style>
 :root{color-scheme:light;--sun:#ffcb1f;--ink:#17181c;--mute:#5a5d66;--line:#e2e3e6;--land:#e3e5dd;--stop:#c4281b;--ride:#1557c0;--bike:#00794f;--pad:16px;--lift:0 1px 2px #0002,0 4px 14px #0003}
@@ -89,6 +90,7 @@ nav button{min-height:60px;padding:6px 2px;text-align:center;line-height:1.2;dis
 @media(max-height:560px) and (max-width:859px){#prefs{display:none}}
 @media(min-width:860px){body{grid-template:auto auto minmax(0,1fr)/432px minmax(0,1fr)}header{grid-area:1/1;margin:16px 16px 0;background:#fff;border-radius:16px 16px 0 0;padding:14px}.ends,.pref{box-shadow:none;border:1.5px solid var(--line)}nav{grid-area:2/1;margin-inline:16px}nav button{min-height:52px}#stage{grid-area:1/1/4/3}#live{top:16px;inset-inline-start:440px;max-width:none}#ctl{top:16px;inset-inline-end:16px}#sheet{grid-area:3/1;height:auto!important;align-self:stretch;margin:0 16px 16px;border-radius:0 0 16px 16px;box-shadow:0 8px 16px #0002;padding-top:18px}#grip{display:none}#find{inset:16px auto 16px auto;inset-inline-start:16px;width:400px;border-radius:16px;overflow:hidden;box-shadow:var(--lift)}}
 @media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+.say{margin-top:8px}.points{list-style:disc;padding-inline-start:22px;margin-top:8px}.points li{margin-top:6px}.points a{color:var(--ride)}
 </style></head><body class="home">
 <header><h1 class="sr">מגיע בזמן, ניווט בקמפוס בר-אילן</h1>
 <div class="ends"><button class="end" id="from"><i class="pin"></i><span></span></button><button class="end" id="to"><i class="pin b"></i><span></span></button><button id="swap" aria-label="החלפה בין המוצא ליעד"><svg class="i" viewBox="0 0 24 24"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></svg></button></div>

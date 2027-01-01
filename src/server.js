@@ -9,7 +9,7 @@ const STALE_MS = 45_000;
 const PUBLIC = new URL('../public/', import.meta.url);
 const FILES = {
   '/': ['index.html', 'text/html'], '/rubik.css': ['rubik.css', 'text/css'], '/app.js': ['app.js', 'text/javascript'], '/sw.js': ['sw.js', 'text/javascript'], '/campus.js': ['campus.js', 'text/javascript'], '/street.js': ['street.js', 'text/javascript'], '/i18n.js': ['i18n.js', 'text/javascript'], '/map.webp': ['map.webp', 'image/webp'], '/area.webp': ['area.webp', 'image/webp'], '/ground.webp': ['ground.webp', 'image/webp'], '/tree.webp': ['tree.webp', 'image/webp'], '/engine.js': ['engine.js', 'text/javascript'],
-  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'],
+  '/manifest.webmanifest': ['manifest.webmanifest', 'application/manifest+json'], '/icon.svg': ['icon.svg', 'image/svg+xml'], ...Object.fromEntries(['icon-180', 'icon-192', 'icon-512', 'icon-maskable'].map(n => [`/${n}.png`, [`${n}.png`, 'image/png']])),
   '/openapi.json': ['openapi.json', 'application/json'],
 };
 
