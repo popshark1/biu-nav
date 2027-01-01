@@ -1,5 +1,5 @@
 // The app, the map and the route engine work offline; shuttle data is never cached.
-const C = 'nav-3.3.0', SHELL = ['./', 'rubik.css', 'campus.js', 'i18n.js', 'map.webp', 'area.webp', 'ground.webp', 'tree.webp', 'engine.js', 'street.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
+const C = 'nav-3.3.1', SHELL = ['./', 'rubik.css', 'campus.js', 'i18n.js', 'map.webp', 'area.webp', 'ground.webp', 'tree.webp', 'engine.js', 'street.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
 addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== C).map(n => caches.delete(n)))).then(() => clients.claim())));
 addEventListener('fetch', e => {
