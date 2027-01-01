@@ -148,6 +148,8 @@ h=re.sub(r'<link rel="(manifest|icon)"[^>]*>','',h)
 import base64
 for n in ('map','area','ground','tree'):
     d='data:image/webp;base64,'+base64.b64encode((R/('public/%s.webp'%n)).read_bytes()).decode(); h=h.replace("'%s.webp'"%n,"'%s'"%d)
+# the page that GitHub Pages opens: the same app, with its files in public/
+w=(R/'public/index.html').read_text(); a='<title>'; assert w.count(a)==1; (R/'index.html').write_text(w.replace(a,'<base href="public/">'+a)); (R/'.nojekyll').write_text('')
 (R/'dist').mkdir(exist_ok=True); (R/'dist/biu-nav.html').write_text(h)
 import hashlib
 src=sorted([*(R/'public').iterdir(),*(R/'android/src').rglob('*.java')]); seal=hashlib.sha256(b''.join(p.read_bytes() for p in src)).hexdigest(); lock=R/'data/version.lock'

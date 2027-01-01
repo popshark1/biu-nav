@@ -36,3 +36,12 @@ for (const l of ['he', 'en', 'ar', 'am']) test('recorded voice: ' + l, async () 
   await import('../public/i18n.js'); const V = (s, ...a) => globalThis.I18N.translate(l, s, a); for (const [k, [o, n]] of Object.entries(i)) assert.ok(n > 300 && b.subarray(o, o + 4).toString() === 'OggS' && o + n <= b.length, k);
   const parts = t => t.split(/[.,،፣።]+(?:\s+|$)/).map(x => x.trim()).filter(Boolean); for (const t of [V`לפנות ימינה`, V`לפנות שמאלה`, V`בעוד ${100} מטרים`, V`בעוד ${1.5} קילומטרים`, V`בכיכר, יציאה ${2}`, V`הגעת ליעד.`, V`החניון מלא.`, V`לנסוע לחניון`, V`בניין ${504}`, V`ליד בניין ${401}`, V`להיכנס לקמפוס בשער ${10}`, V`שימו לב, דיווח על חסימה או עומס בדרך.`, V`סטית מהמסלול.`, V`להשתלב בתנועה`, V`לחזור לאחור`]) for (const p of parts(t)) assert.ok(i[p], p);
 });
+test('walking outside: the path of the service, from the very spot to the very goal', () => {
+  const a = { lat: 32.1, lon: 34.799 }, b = { lat: 32.103, lon: 34.8006 }, f = E.footPath({ routes: [{ geometry: 'ap|bEstksEAAICMEGEECGGAAEIIMCICIIAIAo@SWEWDG@AKGBCMB?@HqAZc@JA@C@aAe@QEuAb@]iBl@qCeAe@q@V' }] }, a, b);   // a real answer
+  assert.deepEqual(f.path[0], [a.lat, a.lon]); assert.deepEqual(f.path.at(-1), [b.lat, b.lon]); assert.ok(f.meters > 480 && f.meters < 600, String(f.meters)); assert.throws(() => E.footPath({ code: 'NoRoute' }, a, b));
+});
+test('a trip by bus, train and bus keeps its parts in order', () => {
+  const t = trip('63א', 0, ['30530']), last = trip('64', 40, ['32906', '32943']); const rail = { mode: 'REGIONAL_RAIL', routeShortName: '', headsign: 'תל אביב', startTime: T(32), endTime: T(38), from: { name: 'נתניה', lat: 32.32, lon: 34.87 }, to: { name: 'תל אביב מרכז', lat: 32.0837, lon: 34.79825 }, intermediateStops: [], legGeometry: { points: '', precision: 6 } };
+  const o = E.transit({ itineraries: [{ startTime: T(-5), endTime: T(80), legs: [...t.legs.slice(0, 2), rail, ...last.legs.slice(1)] }] }, b504, { at: sun })[0]; assert.deepEqual(o.legs.filter(l => l.kind === 'transit').map(l => l.mode), ['BUS', 'REGIONAL_RAIL', 'BUS']); assert.ok(o.legs.at(-1).final);
+});
+test('the web page is the same app, with its files in public/', () => { const h = readFileSync(new URL('../index.html', import.meta.url), 'utf8'), a = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8'); assert.equal(h.replace('<base href="public/">', ''), a); });

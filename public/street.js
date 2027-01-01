@@ -88,7 +88,7 @@ globalThis.Street = function (canvas, paper, C, X, Y, lookup) {
     const r = canvas.getBoundingClientRect(), px = Math.min(devicePixelRatio || 1, 1.75), W = Math.round(r.width * px), H = Math.round(r.height * px); if (!W || !H) return;
     for (const c of [canvas, paper]) if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
     const th = cam.turn * Math.PI / 180, ti = cam.tilt * Math.PI / 180, f = [Math.sin(th) * Math.cos(ti), Math.sin(ti), -Math.cos(th) * Math.cos(ti)], rt = [Math.cos(th), 0, Math.sin(th)], up = [-Math.sin(th) * Math.sin(ti), Math.cos(ti), Math.cos(th) * Math.sin(ti)];
-    const eye = [cam.x, 2.3, cam.y], free = (cover.top + (r.height - cover.top - cover.bottom) / 2) / r.height, shift = 1 - 2 * free;         // the horizon sits in the middle of what the cards leave open
+    const eye = [cam.x, 2.3, cam.y], free = (cover.top + (r.height - cover.top - cover.bottom) * .36) / r.height, shift = 1 - 2 * free;         // the horizon sits above the middle of what the cards leave open: more ground, less sky
     const fov = W > H ? 58 : 74, t = 1 / Math.tan(fov * Math.PI / 360), asp = W / H, n = .25, z = 1600, dot = a => a[0] * eye[0] + a[1] * eye[1] + a[2] * eye[2], A2 = (z + n) / (n - z), B2 = 2 * z * n / (n - z), sx = t / asp;
     const rows = [[rt[0] * sx, rt[1] * sx, rt[2] * sx, -dot(rt) * sx], [0, 1, 2, 3].map(i => i < 3 ? up[i] * t + f[i] * shift : -dot(up) * t - dot(f) * shift), [-f[0] * A2, -f[1] * A2, -f[2] * A2, dot(f) * A2 + B2], [f[0], f[1], f[2], -dot(f)]];
     const m = new Float32Array(16); rows.forEach((q, i) => q.forEach((v, j) => { m[j * 4 + i] = v; }));

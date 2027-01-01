@@ -86,11 +86,12 @@ public class MainActivity extends Activity {
      * Map tiles, roads and addresses for the country, from services that need no key. They ask callers to name themselves, to keep what they
      * already have (the HTTP cache below follows their cache headers) and, for addresses, to ask at most once a second.
      */
-    private static final String AGENT = "biu-nav/3.2.1 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
+    private static final String AGENT = "biu-nav/3.3 (il.biunav.app; Android; non-commercial academic project; +https://github.com/popshark1/biu-nav)";
     private static final String[] ROADS = { "https://routing.openstreetmap.de/routed-car/", "https://router.project-osrm.org/" };
     private static long lastAddress;
     private static WebResourceResponse net(String path, Uri u) {
         if (path.matches("tile/\\d{1,2}/\\d{1,7}/\\d{1,7}\\.png")) return pass("https://tile.openstreetmap.org/" + path.substring(5), "image/png");
+        if (path.matches("osrm/foot/[0-9.,;\\-]{10,80}")) return pass("https://routing.openstreetmap.de/routed-foot/route/v1/driving/" + path.substring(10) + "?overview=full&geometries=polyline&steps=false", "application/json");
         if (path.matches("osrm/(route|table)/[0-9.,;\\-]{10,260}")) {
             boolean route = path.startsWith("osrm/route/"); String p = path.substring(11), q = route ? "?overview=false&steps=true&geometries=polyline&alternatives=" + (p.indexOf(';') == p.lastIndexOf(';') ? "3" : "false") : "?sources=0&annotations=duration"; WebResourceResponse r = null;
             for (String s : ROADS) { r = pass(s + (route ? "route" : "table") + "/v1/driving/" + p + q, "application/json"); if (r.getStatusCode() == 200) return r; }
@@ -99,8 +100,8 @@ public class MainActivity extends Activity {
         if (path.equals("news/ynet")) return pass("https://www.ynet.co.il/Integration/StoryRss1854.xml", "application/xml");
         if (path.equals("news/walla")) return pass("https://www.walla.co.il/rss/feed/news/breaking-news", "application/xml");
         if (path.equals("transit")) {
-            String a = u.getQueryParameter("fromPlace"), b = u.getQueryParameter("toPlace"), t = u.getQueryParameter("time"); boolean by = "true".equals(u.getQueryParameter("arriveBy")); String xy = "\\d{2}\\.\\d{1,6},\\d{2}\\.\\d{1,6}";
-            if (a != null && b != null && t != null && a.matches(xy) && b.matches(xy) && t.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ")) return pass("https://api.transitous.org/api/v1/plan?fromPlace=" + a + "&toPlace=" + b + "&time=" + t + "&arriveBy=" + by + "&numItineraries=5&detailedTransfers=false", "application/json");
+            String a = u.getQueryParameter("fromPlace"), b = u.getQueryParameter("toPlace"), t = u.getQueryParameter("time"), via = u.getQueryParameter("via"); boolean by = "true".equals(u.getQueryParameter("arriveBy")); String xy = "\\d{2}\\.\\d{1,6},\\d{2}\\.\\d{1,6}";
+            if (a != null && b != null && t != null && a.matches(xy) && b.matches(xy) && t.matches("\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ")) return pass("https://api.transitous.org/api/v1/plan?fromPlace=" + a + "&toPlace=" + b + "&time=" + t + "&arriveBy=" + by + "&numItineraries=6&detailedTransfers=false" + (via != null && via.matches("il-Israel-MOT_\\d{1,7}") ? "&via=" + via + "&viaMinimumStay=0" : ""), "application/json");
         }
         String q = u.getQueryParameter("q"), lang = u.getQueryParameter("lang");
         if (path.equals("geo") && q != null && q.length() > 1 && q.length() < 200) {

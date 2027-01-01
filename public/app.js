@@ -76,7 +76,7 @@
   /* ---------- small building blocks ---------- */
   const wide = matchMedia('(min-width:860px)');
   const fill = (box, kids) => { const t = el('div'); t.append(...kids); if (t.innerHTML === box.innerHTML) return false; const y = box.scrollTop; box.replaceChildren(...t.childNodes); box.scrollTop = y; return true; };
-  const TAG = { place: () => '⌂', point: () => '⌖', bus: () => '🚌', lot: () => 'P', inner: () => 'P', route: () => '↱', gate: p => p.num, parking: () => 'P', stop: p => p.id.slice(1), me: () => '◎', building: p => p.num };
+  const TAG = { train: () => '🚆', place: () => '⌂', point: () => '⌖', bus: () => '🚌', lot: () => 'P', inner: () => 'P', route: () => '↱', gate: p => p.num, parking: () => 'P', stop: p => p.id.slice(1), me: () => '◎', building: p => p.num };
   const badge = p => el('span', { className: 'tag ' + p.type, textContent: TAG[p.type](p) });
   const title = p => p.type === 'building' ? p.name : p.label;
   const point = (lat, lon) => ({ id: `@${lat.toFixed(5)},${lon.toFixed(5)}`, type: 'point', label: T`נקודה ${lat.toFixed(5)}, ${lon.toFixed(5)}`, lat, lon }), CENTRE = { lat: 32.0698, lon: 34.8445 }, isNear = p => E.dist(p, CENTRE) < 1500, isObj = p => p.type === 'point' || p.type === 'place', far = p => !!p && (isObj(p) || p.type === 'me') && !isNear(p);   // far: comes from outside, by car
@@ -88,7 +88,7 @@
   const SAME = { bus: 'stop', lot: 'parking', inner: 'parking' }, KINDS = [['', T`הכול`], ['building', T`מבנים`], ['gate', T`שערים`], ['parking', T`חניונים`], ['stop', T`תחנות`]];
   let pickFirst = () => {}, asking = null, kind = '', hits = [], cur = -1;
   function ask(key) {
-    asking = key; kind = ''; $('q').value = ''; $('q').placeholder = key === 'to' || key === 'class' ? T`בניין, חדר, מחלקה או נ״צ` : T`מאיפה יוצאים?`;
+    asking = key; kind = ''; $('q').value = ''; $('q').ariaLabel = $('q').placeholder = key === 'to' || key === 'class' ? T`בניין, חדר, מחלקה או נ״צ` : T`מאיפה יוצאים?`;
     $('find').hidden = false; history.pushState({ find: 1 }, ''); search(); $('q').focus();
   }
   function shut() { if ($('find').hidden) return; $('find').hidden = true; $('q').blur(); }
@@ -121,8 +121,8 @@
     $('hits').replaceChildren(...out); $('hits').scrollTop = 0;
   }
   /* ---------- addresses and roads, from OpenStreetMap services; no key ---------- */
-  const NET = inApp ? { tile: (z, x, y) => `/net/tile/${z}/${x}/${y}.png`, route: p => `/net/osrm/route/${p}`, table: p => `/net/osrm/table/${p}`, geo: q => `/net/geo?lang=${LANG}&q=${encodeURIComponent(q)}`, transit: q => `/net/transit?${q}`, news: n => `/net/news/${n}` }
-    : { tile: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, route: p => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${p}?overview=false&steps=true&geometries=polyline&alternatives=${p.split(';').length > 2 ? 'false' : 3}`, transit: q => `https://api.transitous.org/api/v1/plan?${q}&numItineraries=5&detailedTransfers=false`, table: p => `https://routing.openstreetmap.de/routed-car/table/v1/driving/${p}?sources=0&annotations=duration`, geo: q => `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il,ps&limit=8&accept-language=${LANG}&q=${encodeURIComponent(q)}` };
+  const NET = inApp ? { tile: (z, x, y) => `/net/tile/${z}/${x}/${y}.png`, route: p => `/net/osrm/route/${p}`, table: p => `/net/osrm/table/${p}`, geo: q => `/net/geo?lang=${LANG}&q=${encodeURIComponent(q)}`, transit: q => `/net/transit?${q}`, foot: p => `/net/osrm/foot/${p}`, news: n => `/net/news/${n}` }
+    : { tile: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, route: p => `https://routing.openstreetmap.de/routed-car/route/v1/driving/${p}?overview=false&steps=true&geometries=polyline&alternatives=${p.split(';').length > 2 ? 'false' : 3}`, transit: q => `https://api.transitous.org/api/v1/plan?${q}&numItineraries=6&detailedTransfers=false`, foot: p => `https://routing.openstreetmap.de/routed-foot/route/v1/driving/${p}?overview=full&geometries=polyline&steps=false`, table: p => `https://routing.openstreetmap.de/routed-car/table/v1/driving/${p}?sources=0&annotations=duration`, geo: q => `https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=il,ps&limit=8&accept-language=${LANG}&q=${encodeURIComponent(q)}` };
   let found = { for: null, list: [] };
   async function geocode() {
     const key = $('q').value.trim().toLowerCase().replace(/^(בניין|building|مبنى|ሕንፃ)\s*/, ''), mine = found = { for: key, list: [], wait: true }; search();
@@ -134,15 +134,25 @@
   /** A cached answer for this starting place, or one within 400 m of it. */
   const nearby = (map, p, tail = '') => map.get(keyOf(p) + tail) ?? [...map].filter(([k, v]) => v.from && k.endsWith(tail) && E.dist(v.from, p) < 400).map(x => x[1]).pop();
   function ask4(map, p, tail, url, read) {                                  // one request for each question; a failed one may be tried again after 15 seconds
-    const have = nearby(map, p, tail); if (have && !(have.fail && Date.now() - have.at > 15000)) return have;
+    const have = nearby(map, p, tail); if (have && !(have.fail && Date.now() - have.at > (map === transits ? 60000 : 15000))) return have;
     const v = { from: { lat: p.lat, lon: p.lon }, wait: true, at: Date.now() }; map.set(keyOf(p) + tail, v);
-    json(url).then(r => { if (r.code !== 'Ok' && !r.itineraries) throw 0; Object.assign(v, read(r)); }).catch(() => { v.fail = true; }).finally(() => { v.wait = false; v.at = Date.now(); if (sel.from && sel.to && far(sel.from) && !car) { lastPlan = compute(); options = lastPlan.list; rechoose(); if (tail) fit(); } show(); size(level); });
+    json(url).then(r => { if (r.code !== 'Ok' && !r.itineraries) throw 0; Object.assign(v, read(r)); }).catch(() => { v.fail = true; }).finally(() => { v.wait = false; v.at = Date.now(); if (sel.from && sel.to && !car && !fp) { const was = options[chosen]?.mode; lastPlan = compute(); options = lastPlan.list; lastPlan.car ? rechoose() : chosen = Math.max(0, options.findIndex(o => o.mode === was)); if (tail) fit(); } show(); size(level); });
     return v;
   }
   const LL = p => `${p.lon.toFixed(5)},${p.lat.toFixed(5)}`, PARKED = 4;     // minutes to park and leave the car park
   const DRIVE = C.around.drive.map(d => ({ ...d, gate: C.gates.find(g => g.num === d.num) }));
   const driveTimes = p => ask4(tables, p, '', NET.table([p, ...C.parking, ...DRIVE.map(d => d.gate)].map(LL).join(';')), r => ({ min: r.durations[0].slice(1).map(s => s == null ? null : s / 60) }));
-  const roadTo = (p, end, via) => ask4(roads, p, '>' + end.id + (via ? `~${LL(via)}` : ''), NET.route([p, ...(via ? [via] : []), end].map(LL).join(';')), r => ({ guides: r.routes.map(E.driveGuide).sort((a, b) => a.min - b.min) }));
+  const roadTo = (p, end, via) => ask4(roads, p, '>' + end.id + (via ? `~${LL(via)}` : ''), NET.route([p, ...(via ? [via] : []), end].map(LL).join(';')), r => ({ guides: r.routes.map(E.driveGuide).sort((a, b) => a.min - b.min), snap: snapOf(r) }));
+  const snapOf = r => { const w = r.waypoints?.[0]; return w?.location ? { lat: w.location[1], lon: w.location[0], off: w.distance } : null; };
+  /* on foot outside the campus, over the paths of OpenStreetMap; a straight line when the service does not answer */
+  const feet = new Map(), PACE = 80, footWay = (p, end) => ask4(feet, p, `>${keyOf(end)}~${LL(p)}`, NET.foot(`${LL(p)};${LL(end)}`), r => E.footPath(r, p, end)), straight = (p, end) => ({ path: [[p.lat, p.lon], [end.lat, end.lon]], meters: Math.round(E.dist(p, end) * 1.25) });
+  const footLeg = (p, end, speed = 1) => { const w = footWay(p, end), f = w.path ? w : w.fail ? straight(p, end) : null; return f ? { kind: 'walk', min: f.meters / PACE / speed, meters: f.meters, path: f.path } : null; };
+  /** Walking all the way: outside to the open gate that suits the building, and inside over the campus paths. */
+  function footPlan(from, to, at) {
+    const o = { at, pace: +$('pace').value, noSteps: $('nosteps').checked }, best = C.gates.filter(g => g.foot && E.gateOpen(g, at)).map(g => ({ g, w: E.route(g, to, 'walk', o) })).filter(x => x.w).sort((a, b) => E.dist(from, a.g) * 1.25 + a.w.meters - E.dist(from, b.g) * 1.25 - b.w.meters)[0]; if (!best) return { list: [] };
+    const out = footLeg(from, best.g, best.w.meters > 50 ? best.w.meters / best.w.min / PACE : 1); if (!out) return { wait: true, list: [] };
+    const leg = { kind: 'walk', min: out.min + best.w.min, meters: out.meters + best.w.meters, path: [...out.path, ...best.w.path], final: true }; return { list: [{ mode: 'walk', total: leg.min, gate: best.g, legs: [leg] }] };
+  }
   /** Extra time for traffic. The road service knows nothing about it, so this is a rule of thumb that the user can change. */
   const jamFor = t => { const s = load('jam', 'auto'); return s !== 'auto' ? s : t.dow < 5 && (t.min >= 420 && t.min < 600 || t.min >= 930 && t.min < 1170) ? .5 : t.dow === 6 ? .05 : .2; };
   /** Drive to a car park, park, walk to the door. The nearest car park to the door with free spaces comes first; with an entry permit, the internal ones. */
@@ -160,14 +170,17 @@
   function roadFor(from, c) {
     const r = roadTo(from, c.end); if (!r.guides) return { wait: r.wait, fail: r.fail }; let list = r.guides, stuck = false;
     if (avoid.size) { let ok = list.filter(keepsOff); if (!ok.length) { const more = [...avoid].flatMap(n => E.detours(list[0], n)).map(v => roadTo(from, c.end, v)); if (more.some(m => m.wait && !m.guides)) return { wait: true }; ok = more.flatMap(m => m.guides ?? []).filter(keepsOff).sort((a, b) => a.min - b.min).slice(0, 2); } if (ok.length) list = ok; else stuck = true; }
-    const g = list[roadPick] ?? list[0]; return { list, pick: list.indexOf(g), stuck, guide: c.inner ? E.driveInside(g, c.leg, c.gate) : g, plain: g };
+    const g = list[roadPick] ?? list[0]; return { snap: r.snap, list, pick: list.indexOf(g), stuck, guide: c.inner ? E.driveInside(g, c.leg, c.gate) : g, plain: g };
   }
   /* public transport, planned by Transitous with the timetable of the Ministry of Transport */
   const transits = new Map(), MINUTE = 6e4, minuteNow = () => Math.floor(Date.now() / MINUTE) * MINUTE;
+  const RAIL = { id: 'il-Israel-MOT_37358', lat: 32.083714, lon: 34.79825 };   // Tel Aviv Savidor Center station
   function busPlans(from, to, at, by) {
-    const t = by ?? Math.floor(Date.now() / 3e5) * 3e5, iso = new Date(t).toISOString().replace(/\.\d+/, ''), v = ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}`, NET.transit(`fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat.toFixed(5)},${to.lon.toFixed(5)}&time=${iso}&arriveBy=${!!by}`), r => ({ raw: r }));
-    if (!v.raw) return { wait: !v.fail, fail: v.fail, list: [] }; const o = { at, by, pace: +$('pace').value, noSteps: $('nosteps').checked }, key = JSON.stringify(o); if (v.key !== key) { v.key = key; v.list = E.transit(v.raw, to, o); }
-    return { list: by ? v.list : v.list.filter(x => x.start > Date.now() - 2 * MINUTE).map(x => ({ ...x, total: (x.finish - minuteNow()) / MINUTE })) };
+    const t = by ?? Math.floor(Date.now() / 3e5) * 3e5, iso = new Date(t).toISOString().replace(/\.\d+/, ''), q = `fromPlace=${from.lat.toFixed(5)},${from.lon.toFixed(5)}&toPlace=${to.lat.toFixed(5)},${to.lon.toFixed(5)}&time=${iso}&arriveBy=${!!by}`, v = ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}`, NET.transit(q), r => ({ raw: r, q }));
+    if (!v.raw) return { wait: !v.fail, fail: v.fail, list: [] };
+    const train = v.raw.itineraries.some(it => it.legs.some(l => /RAIL/.test(l.mode))), w = !train && E.dist(from, RAIL) > 7000 ? ask4(transits, from, `>${to.id}|${iso}|${by ? 1 : 0}|rail`, NET.transit(`${v.q}&via=${RAIL.id}`), r => ({ raw: { itineraries: r.itineraries.filter(it => it.legs.some(l => /RAIL/.test(l.mode))).slice(0, 3) } })) : null;
+    const o = { at, by, pace: +$('pace').value, noSteps: $('nosteps').checked }, key = JSON.stringify(o) + !!w?.raw; if (v.key !== key) { v.key = key; v.list = E.transit({ itineraries: [...v.raw.itineraries, ...(w?.raw?.itineraries ?? [])] }, to, o); } const more = w?.wait, noTrain = w?.fail;
+    return { more, noTrain, list: by ? v.list : v.list.filter(x => x.start > Date.now() - 2 * MINUTE).map(x => ({ ...x, total: (x.finish - minuteNow()) / MINUTE })) };
   }
   /* ---------- news flashes about blocked roads ---------- */
   let news = [], newsAt = 0, newsFail = false; const avoid = new Set(); let roadPick = 0, busPick = null;
@@ -233,11 +246,14 @@
     const live = fresh() ? data : null;
     if (far(sel.from)) {
       const soon = !target || target.wait < 180, p = carPlans(sel.from, sel.to, at, soon), c = p.list.find(x => x.lot.id === lotPick) ?? p.list[0], by = target && target.wait > 0 ? minuteNow() + (target.wait - extraMin()) * MINUTE : null, bus = busPlans(sel.from, sel.to, at, by), list = [];
-      if (c) { const r = roadFor(sel.from, c), jam = Math.max(p.jam, soon && concerns(r.guide).some(n => n.kind === 'jam') ? .5 : 0), inside = c.leg?.min ?? 0, drive = r.plain ? r.plain.min * (1 + jam) + inside : c.drive, free = r.plain ? r.plain.min + inside : c.free, total = drive + PARKED + c.walk.min;
-        list.push({ mode: 'car', total, pick: { ...c, drive, free, total }, jam, road: r, legs: [{ kind: 'drive', min: drive, path: r.guide?.pts ?? [], guide: r.guide }, { kind: 'park', min: PARKED }, { kind: 'walk', min: c.walk.min, meters: c.walk.meters, path: c.walk.path }] }); }
-      list.push(...bus.list); return { now, target, planned, soon, live: false, car: p, bus, list };
+      if (c) { const r = roadFor(sel.from, c), jam = Math.max(p.jam, soon && concerns(r.guide).some(n => n.kind === 'jam') ? .5 : 0), inside = c.leg?.min ?? 0, drive = r.plain ? r.plain.min * (1 + jam) + inside : c.drive, free = r.plain ? r.plain.min + inside : c.free, first = r.snap?.off > 40 ? footLeg(sel.from, r.snap) : null, total = (first?.min ?? 0) + drive + PARKED + c.walk.min;
+        list.push({ mode: 'car', total, pick: { ...c, drive, free, total }, jam, road: r, first, legs: [...(first ? [first] : []), { kind: 'drive', min: drive, path: r.guide?.pts ?? [], guide: r.guide }, { kind: 'park', min: PARKED }, { kind: 'walk', min: c.walk.min, meters: c.walk.meters, path: c.walk.path }] }); }
+      const noRoad = !p.wait && (!c || list[0]?.road.fail), on = E.dist(sel.from, sel.to) < (noRoad ? 12000 : 6000), foot = on ? footPlan(sel.from, sel.to, at) : null; if (noRoad) list.splice(0);
+      list.push(...bus.list, ...(foot?.list ?? [])); return { now, target, planned, soon, live: false, car: p, noRoad, bus, foot, list };
     }
-    return { now, target, planned, live: !!live, list: E.plan(sel.from, sel.to, { at, planned, live, age: live ? (Date.now() - got) / 60000 : 0, pace: +$('pace').value, noSteps: $('nosteps').checked }) };
+    const list = E.plan(sel.from, sel.to, { at, planned, live, age: live ? (Date.now() - got) / 60000 : 0, pace: +$('pace').value, noSteps: $('nosteps').checked });
+    const w = list.find(o => o.mode === 'walk'); if (w?.outside > 80 && E.offPath(sel.from) > 40) { const f = footPlan(sel.from, sel.to, at).list[0]; if (f) Object.assign(w, { total: f.total, legs: f.legs, outside: 0 }); }   // outside the campus: over real paths once the service answers
+    return { now, target, planned, live: !!live, list };
   }
   function choose(key, p, inRoom = '') {
     if (key === 'class') { draft.to = isObj(p) ? p : p.id; if (inRoom) $('croom').value = inRoom; return drawEdit(); }
@@ -251,7 +267,7 @@
     rechoose(); show(); size(1); sel.to ? fit() : draw(); showLive();
   }
   /** The same way as before when it is still there, else the kind of way the user prefers. */
-  function rechoose() { if (!lastPlan?.car) return pickMode(); const want = load('farmode', 'car'), i = options.findIndex(o => o.mode === want && (want === 'car' || !busPick || idOf(o) === busPick)); chosen = i >= 0 ? i : options.findIndex(o => o.mode === want); }
+  function rechoose() { if (!lastPlan?.car) return pickMode(); const want = load('farmode', 'car'), i = options.findIndex(o => o.mode === want && (want === 'car' || !busPick || idOf(o) === busPick)); chosen = i >= 0 ? i : options.findIndex(o => o.mode === want); if (chosen < 0 && !lastPlan.car.wait && want === 'car') chosen = options.findIndex(o => o.mode === 'walk'); }   // no road where the user stands: on foot
   const idOf = o => o.lines.join() + '@' + o.start;
   function pickMode() { const like = options.findIndex(o => o.mode === load('mode', '')); chosen = like >= 0 ? like : Math.max(0, options.findIndex(o => o.mode === 'walk' || o.mode === 'shuttle')); }
   $('time').addEventListener('change', () => { when = null; exam = false; });
@@ -323,11 +339,20 @@
     return [el('h2', { textContent: T`מאיפה יוצאים?` }), ...(note ? [el('p', { className: 'warn', textContent: note })] : []), line({ type: 'me' }, T`המיקום שלי`, T`לפי ה-GPS של הטלפון`, null, () => gps(true)), line({ type: 'place' }, T`כתובת או עיר בארץ`, T`ברכב עד החניון או בתחבורה ציבורית, ומשם ברגל`, null, () => ask('from')), ...C.parking.map(p => byId(p.id)).map(p => line(p, p.name, '', lotEnd(p), () => choose('from', p))), ...near.map(p => line(p, p.label, '', null, () => choose('from', p))), el('button', { className: 'r', type: 'button', onclick: () => ask('from') }, el('span', { className: 'tag stop', textContent: '…' }), el('span', { textContent: T`תחנה או בניין` }))];
   }
   const km = m => m >= 950 ? T`${(m / 1000).toFixed(m < 9950 ? 1 : 0)} ק״מ` : T`${Math.round(m / 50) * 50} מ׳`, long = m => m < 60 ? mins(m) : T`${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')} שעות`;
-  /** Car or public transport: two buttons with their times. */
+  /** What a ride is called: bus 64, train, light rail. */
+  const rideName = l => /RAIL/.test(l.mode) ? T`רכבת` : l.mode === 'TRAM' || l.mode === 'SUBWAY' ? T`רכבת קלה ${l.line}` : T`אוטובוס ${l.line}`, chain = o => o.legs.filter(l => l.kind === 'transit').map(rideName).join(', '), chosenFar = () => options[chosen]?.mode ?? load('farmode', 'car');
+  /** Car, public transport or on foot, with their times. */
   function farModes() {
-    const box = el('div', { className: 'modes two' }), want = load('farmode', 'car');
-    for (const [k, name, state] of [['car', T`ברכב`, lastPlan.car], ['transit', T`תחבורה ציבורית`, lastPlan.bus]]) { const o = options.find(o => o.mode === k), b = el('button', { className: 'mode', type: 'button', onclick: () => { save('farmode', k); busPick = null; rechoose(); show(); size(1); fit(); } }, el('b', { textContent: o ? long(o.total) : state.wait ? T`מחשב…` : T`לא נמצא` }), el('span', { textContent: k === 'transit' && o ? T`קו ${o.lines.join(', ')}` : name })); b.setAttribute('aria-pressed', k === want); box.append(b); }
+    const rows = [['car', T`ברכב`, lastPlan.noRoad ? {} : lastPlan.car], ['transit', T`תחבורה ציבורית`, lastPlan.bus], ...(lastPlan.foot ? [['walk', T`ברגל`, lastPlan.foot]] : [])], box = el('div', { className: 'modes ' + (rows.length === 3 ? 'three' : 'two') }), want = chosenFar();
+    for (const [k, name, state] of rows) { const o = options.find((o, i) => o.mode === k && (k !== want || i === chosen || chosen < 0)) ?? options.find(o => o.mode === k), b = el('button', { className: 'mode', type: 'button', onclick: () => { save('farmode', k); busPick = null; rechoose(); show(); size(1); fit(); } }, el('b', { textContent: o ? long(o.total) : state.wait ? T`מחשב…` : T`לא נמצא` }), el('span', { textContent: name })); b.setAttribute('aria-pressed', k === want); box.append(b); }
     return box;
+  }
+  /** Walking all the way from outside. */
+  function footTrip(o) {
+    const { now, target } = lastPlan, v = el('h2'), sub = el('p', { className: 'sub' }); if (!o) return [el('h2', { textContent: lastPlan.foot?.wait ? T`מחשב…` : T`לא נמצא מסלול` }), farModes()];
+    if (target) { const go = target.min - o.total - extraMin(); v.textContent = target.wait < o.total ? T`איחור של כ-${long(o.total - target.wait)}` : target.wait - o.total < extraMin() ? T`לצאת עכשיו` : target.tomorrow ? T`${dayOf(target.dow, target.wait, now)}, לצאת עד ${clock(go)}` : T`לצאת עד ${clock(go)}`; if (target.wait < o.total) v.className = 'late'; } else v.textContent = T`הגעה ב-${clock(now.min + o.total)}`; sub.textContent = km(o.legs[0].meters);
+    return [v, sub, farModes(), ...(lastPlan.noRoad ? [el('p', { className: 'warn', textContent: T`לא נמצא כביש ליד נקודת המוצא, ולכן המסלול הוא ברגל.` })] : []), ...(globalThis.Street ? [el('button', { className: 'act main', id: 'street', type: 'button', textContent: T`ניווט ברגל`, onclick: () => openStreet() })] : []),
+      el('ol', { id: 'steps' }, el('li', { className: 'walk' }, el('b', { textContent: T`ללכת אל ${sel.to.label}` }), el('span', { className: 't', textContent: long(o.total) }), el('span', { className: 'sub', textContent: T`כניסה דרך ${o.gate.name}` }))), hint(T`המסלול והמפה: © OpenStreetMap, שירות המסלולים של FOSSGIS. נקודת המוצא נשלחת אליו לצורך החישוב.`)];
   }
   const hm = t => clock(E.israel(new Date(t)).min);
   function busTrip(o) {
@@ -335,16 +360,18 @@
     const extra = extraMin(), v = el('h2'), sub = el('p', { className: 'sub' }), out = [v, sub, farModes()], due = target && minuteNow() + target.wait * MINUTE, end = o.legs.at(-1), rides = o.legs.filter(l => l.kind === 'transit');
     if (due && o.finish > due) { v.className = 'late'; v.textContent = T`איחור של כ-${long((o.finish - due) / MINUTE)}`; sub.textContent = T`יציאה ב-${hm(o.start)}, הגעה ב-${hm(o.finish)}`; }
     else { v.textContent = target?.tomorrow ? T`${dayOf(target.dow, target.wait, lastPlan.now)}, לצאת ב-${hm(o.start)}` : o.start - Date.now() < 2 * MINUTE ? T`לצאת עכשיו` : T`לצאת ב-${hm(o.start)}`; sub.textContent = T`הגעה ב-${hm(o.finish)}` + (due ? ', ' + T`${mins((due - o.finish) / MINUTE)} לפני הזמן` : ''); }
+    const all = lastPlan.list.filter(x => x.mode === 'transit'), ways = all.filter((x, i) => all.findIndex(y => chain(y) === chain(x)) === i), same = all.filter(x => chain(x) === chain(o)), way = (x, t) => { const b = line({ type: x.legs.some(l => /RAIL/.test(l.mode)) ? 'train' : 'bus' }, t, [T`יציאה ב-${hm(x.start)}, ${long(x.total)}`, x.lines.length > 1 ? T`החלפות: ${x.lines.length - 1}` : T`בלי החלפות`].join(', '), el('span', { className: 'e', textContent: hm(x.finish) }), () => { busPick = idOf(x); rechoose(); show(); fit(); }); b.setAttribute('aria-pressed', x === o); return b; };
+    out.push(el('h3', { textContent: T`באיזו דרך?` }), ...ways.slice(0, 6).map(x => { const y = chain(x) === chain(o) ? o : x; return way(y, chain(y)); }), ...(bus.more ? [hint(T`מחפש גם דרך עם רכבת…`)] : bus.noTrain ? [hint(T`החיפוש של דרך עם רכבת לא הצליח. אפשר לנסות שוב בעוד דקה.`)] : []));
+    const walkTo = o.legs[0]; if (globalThis.Street && walkTo.kind === 'walk' && !walkTo.final && walkTo.path.length > 1) out.push(el('button', { className: 'act main', type: 'button', textContent: T`ניווט ברגל לתחנה`, onclick: () => openStreet({ mode: 'walk', total: walkTo.min, legs: [walkTo] }, { ...o.legs[1].from, type: 'bus', label: o.legs[1].from.name }) }));
     const ol = el('ol', { id: 'steps' }), step = (k, a, t, s) => ol.append(el('li', { className: k }, el('b', { textContent: a }), el('span', { className: 't', textContent: t }), el('span', { className: 'sub', textContent: s })));
     const WHAT = { BUS: n => T`קו ${n}`, COACH: n => T`קו ${n}`, TRAM: n => T`רכבת קלה, קו ${n}`, SUBWAY: n => T`רכבת קלה, קו ${n}` }, stop = p => p.code ? T`${p.name} (קוד ${p.code})` : p.name;
     o.legs.forEach((l, i) => {
       if (l.final) step('walk', T`ללכת אל ${sel.to.label}`, mins(l.min), T`${l.meters} מ׳${room ? T`, ואז לחדר ${room}` : ''}`);
       else if (l.kind === 'walk') step('walk', T`ללכת לתחנה ${stop(o.legs[i + 1]?.from ?? l.to)}`, mins(l.min), T`${l.meters} מ׳`);
-      else { const b = o.legs[i - 1]?.kind === 'transit' ? T`להחליף בתחנה ${stop(l.from)}. ` : ''; step('ride', `${(WHAT[l.mode] ?? (n => T`רכבת ${n}`))(l.line)}${l.sign ? ' ' + T`לכיוון ${l.sign}` : ''}`, hm(l.start), b + T`${l.stops === 1 ? T`תחנה אחת` : T`${l.stops} תחנות`}, ${mins(l.min)}. לרדת ב-${hm(l.end)} בתחנה ${stop(l.to)}`); }
+      else { const b = o.legs[i - 1]?.kind === 'transit' ? T`להחליף בתחנה ${stop(l.from)}. ` : ''; step('ride', `${(WHAT[l.mode] ?? (() => T`רכבת`))(l.line)}${l.sign ? ' ' + T`לכיוון ${l.sign}` : ''}`, hm(l.start), b + T`${l.stops === 1 ? T`תחנה אחת` : T`${l.stops} תחנות`}, ${mins(l.min)}. לרדת ב-${hm(l.end)} בתחנה ${stop(l.to)}`); }
     });
-    out.push(ol); for (const t of rides.flatMap(l => l.notes)) out.push(el('p', { className: 'warn', textContent: t }));
+    out.push(ol); if (same.length > 1) out.push(el('h3', { textContent: T`שעות נוספות באותה דרך` }), ...same.filter(x => x !== o).slice(0, 4).map(x => way(x, T`יציאה ב-${hm(x.start)}`))); for (const t of rides.flatMap(l => l.notes)) out.push(el('p', { className: 'warn', textContent: t }));
     if (globalThis.Street) out.push(el('button', { className: 'act', id: 'street', type: 'button', textContent: T`מהתחנה לבניין, במבט ראשון`, onclick: () => { const q = rides.at(-1).to, known = C.around.bus.find(s => s.code === q.code); sel.from = known ? byId(known.id) : point(q.lat, q.lon); changed(); chosen = Math.max(0, options.findIndex(x => x.mode === 'walk')); if (options.length) openStreet(); } }));
-    const all = lastPlan.list.filter(x => x.mode === 'transit'); if (all.length > 1) out.push(el('h3', { textContent: T`נסיעות אפשריות` }), ...all.map(x => { const b = line({ type: 'bus' }, T`קו ${x.lines.join(' + ')}`, T`יציאה ב-${hm(x.start)}, ${long(x.total)}`, el('span', { className: 'e', textContent: hm(x.finish) }), () => { busPick = idOf(x); rechoose(); show(); fit(); }); b.setAttribute('aria-pressed', x === o); return b; }));
     out.push(...newsPart(null, soon)); if (soon && concerns(null).length) out.push(hint(T`כשכביש חסום, אוטובוסים עשויים לשנות מסלול או להתעכב.`));
     if (target) out.push(el('button', { className: 'link', type: 'button', textContent: T`ביטול שעת ההגעה`, onclick: () => { $('time').value = ''; when = null; exam = false; changed(); } }));
     return [...out, hint(rides.some(l => l.live) ? T`חלק מהזמנים לפי מיקום האוטובוס בזמן אמת.` : T`הזמנים לפי לוח הזמנים, לא לפי מיקום האוטובוס.`), el('p', { className: 'hint' }, T`נקודת המוצא והיעד נשלחים לשירות התכנון החופשי Transitous.`, ' ', el('a', { href: 'https://transitous.org/sources', target: '_blank', rel: 'noopener', textContent: T`מקורות הנתונים` }))];
@@ -357,8 +384,12 @@
       if (target.wait < o.total) { v.className = 'late'; v.textContent = T`איחור של כ-${long(o.total - target.wait)}`; sub.textContent = T`הגעה ב-${clock(now.min + o.total)}`; }
       else { v.textContent = spare < 0 ? T`לצאת עכשיו` : target.tomorrow ? T`${dayOf(target.dow, target.wait, now)}, לצאת עד ${clock(go)}` : T`לצאת עד ${clock(go)}`; sub.textContent = room ? T`כולל ${exam ? EXAM : MARGIN} דקות ספייר ו-2 דקות למציאת חדר ${room}` : T`כולל ${exam ? EXAM : MARGIN} דקות ספייר`; }
     } else { v.textContent = T`הגעה ב-${clock(now.min + o.total)}`; sub.textContent = T`${long(o.total)} מדלת לדלת`; }
-    out.push(el('button', { className: 'act main', id: 'street', type: 'button', disabled: !o.road.guide, textContent: o.road.guide ? T`ניווט ברכב` : o.road.fail ? T`לא נמצא מסלול נסיעה` : T`מחשב את הנסיעה…`, onclick: startCar }));
+    const roadsPart = []; if (o.road.list?.length > 1) roadsPart.push(el('h3', { textContent: T`באיזו דרך?` }), ...o.road.list.map((g, i) => { const b = line({ type: 'route' }, g.via.length ? T`דרך ${g.via.join(', ')}` : T`מסלול ${i + 1}`, km(g.total), el('span', { className: 'e', textContent: long(g.min * (1 + o.jam)) }), () => { roadPick = i; changed(); }); b.setAttribute('aria-pressed', i === o.road.pick); return b; }));
+    out.push(...roadsPart);
+    if (o.first && globalThis.Street) out.push(el('p', { className: 'hint', textContent: T`אין כביש בנקודת המוצא. קודם הולכים ${o.first.meters} מ׳ עד הכביש.` }), el('button', { className: 'act main', type: 'button', textContent: T`ניווט ברגל אל הכביש`, onclick: () => openStreet({ mode: 'walk', total: o.first.min, legs: [o.first] }, { ...point(o.road.snap.lat, o.road.snap.lon), label: T`הכביש`, next: { text: T`המשך ברכב`, go: () => { chosen = options.findIndex(x => x.mode === 'car'); startCar(); } } }) }));
+    out.push(el('button', { className: o.first ? 'act' : 'act main', id: 'street', type: 'button', disabled: !o.road.guide, textContent: o.road.guide ? T`ניווט ברכב` : o.road.fail ? T`לא נמצא מסלול נסיעה` : T`מחשב את הנסיעה…`, onclick: startCar }));
     const ol = el('ol', { id: 'steps' }), step = (k, a, t, s) => ol.append(el('li', { className: k }, el('b', { textContent: a }), el('span', { className: 't', textContent: t }), el('span', { className: 'sub', textContent: s })));
+    if (o.first) step('walk', T`ללכת אל הכביש`, mins(o.first.min), T`${o.first.meters} מ׳`);
     step('ride', c.inner ? T`לנסוע אל ${lot.name}, דרך שער ${c.gate}` : T`לנסוע אל ${lot.name}`, long(c.drive), [o.road.guide ? km(o.road.guide.total) : '', T`מתוך זה ${mins(Math.max(1, c.drive - c.free))} תוספת לעומס`].filter(Boolean).join(', '));
     step('wait', T`לחנות ולצאת מהחניון`, mins(PARKED), lotEndText(lot)); step('walk', T`ללכת אל ${sel.to.label}`, mins(c.walk.min), T`${c.walk.meters} מ׳${room ? T`, ואז לחדר ${room}` : ''}`); out.push(ol);
     if (c.inner) out.push(hint(T`לפי אישור הכניסה שסומן בהגדרות. אין נתון חי על מקומות בחניונים הפנימיים, ושעות השערים לרכב הן לפי פרסום מיולי 2025. בתוך הקמפוס יש כביש טבעתי חד-סטרי, ולכן צריך לנסוע לפי התמרורים.`));
@@ -366,7 +397,6 @@
     if (o.road.stuck) out.push(el('p', { className: 'warn', textContent: T`לא נמצא מסלול שעוקף את כביש ${[...avoid].join(', ')}.` }));
     if (avoid.size) out.push(el('button', { className: 'link', type: 'button', textContent: T`ביטול העקיפה של כביש ${[...avoid].join(', ')}`, onclick: () => { avoid.clear(); roadPick = 0; changed(); } }));
     out.push(...newsPart(o.road.plain, lastPlan.soon));
-    if (o.road.list?.length > 1) out.push(el('h3', { textContent: T`מסלולים אפשריים` }), ...o.road.list.map((g, i) => { const b = line({ type: 'route' }, g.via.length ? T`דרך ${g.via.join(', ')}` : T`מסלול ${i + 1}`, km(g.total), el('span', { className: 'e', textContent: long(g.min * (1 + o.jam)) }), () => { roadPick = i; changed(); }); b.setAttribute('aria-pressed', i === o.road.pick); return b; }));
     out.push(el('p', { className: 'hint' }, el('a', { href: `https://waze.com/ul?ll=${c.end.lat},${c.end.lon}&navigate=yes`, target: '_blank', rel: 'noopener', textContent: T`ניווט ב-Waze, עם עומסים בזמן אמת` })));
     out.push(el('h3', { textContent: T`באיזה חניון?` }), ...p.list.map(x => { const e = el('span', { className: 'e' + (x.full ? ' bad' : ''), textContent: long(x.lot.id === c.lot.id ? c.total : x.total) }), s = !x.inner && lastPlan.soon && spaces({ ...x.lot, type: 'parking' }); if (s) e.append(el('span', { className: 'sub', textContent: s.status === 'full' ? T`מלא` : T`${s.free} פנויים` })); const b = line({ ...x.lot, type: 'parking' }, x.lot.name, T`${mins(x.walk.min)} הליכה`, e, () => { lotPick = x.lot.id; roadPick = 0; changed(); }); b.setAttribute('aria-pressed', x.lot.id === c.lot.id); return b; }), hint(lastPlan.soon ? T`נבחר החניון הקרוב ביותר לבניין שיש בו מקום.` : T`נבחר החניון הקרוב ביותר לבניין. מקומות פנויים נבדקים בשלוש השעות שלפני ההגעה.`));
     const jam = load('jam', 'auto'); out.push(el('h3', { textContent: T`תוספת לעומסי תנועה` }), el('div', { className: 'seg' }, ...[['auto', T`אוטומטי`], [0, T`בלי`], [.25, '25%'], [.5, '50%'], [1, '100%']].map(([v, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => { save('jam', v); changed(); } }); b.setAttribute('aria-pressed', jam === v); return b; })), hint(T`שירות המסלולים לא יודע על עומסים. התוספת האוטומטית היא הערכה לפי יום ושעה.`));
@@ -378,7 +408,7 @@
   let turnsOpen = false; const lotEndText = lot => { const l = spaces({ ...lot, type: 'parking' }); return !l ? '' : T`${l.status === 'full' ? T`מלא` : T`${l.free} מקומות פנויים`}, נכון ל-${at(l)}`; };
   function trip() {
     const { now, target, planned } = lastPlan, o = options[chosen];
-    if (lastPlan.car) return load('farmode', 'car') === 'transit' ? busTrip(o) : carTrip(o);
+    if (lastPlan.car) { const k = chosenFar(); return k === 'transit' ? busTrip(o) : k === 'walk' ? footTrip(o) : carTrip(o); }
     if (!o) return [el('h2', { textContent: T`לא נמצא מסלול` }), hint(T`ייתכן שהשער סגור בשעה הזו, או שאין דרך בלי מדרגות. אפשר לנסות נקודת מוצא אחרת.`)];
     const v = el('h2'), sub = el('p', { className: 'sub' }), out = [v, sub], more = [];
     if (target) {
@@ -392,7 +422,7 @@
       const i = options.findIndex(p => p.mode === k), b = el('button', { className: 'mode', type: 'button', disabled: i < 0, onclick: () => { chosen = i; save('mode', k); show(); fit(); } }, i < 0 ? el('b', { textContent: k === 'shuttle' && !runs ? T`לא פועל` : T`לא עוזר` }) : el('b', {}, String(Math.max(1, Math.round(options[i].total))), el('small', { textContent: T` דק׳` })), el('span', { textContent: NAME[k] }));
       b.setAttribute('aria-pressed', i >= 0 && i === chosen); modes.append(b);
     }
-    if (globalThis.Street) out.push(el('button', { className: 'act main', id: 'street', type: 'button', onclick: openStreet }, T`ניווט במבט ראשון`));
+    if (globalThis.Street) out.push(el('button', { className: 'act main', id: 'street', type: 'button', onclick: () => openStreet() }, T`ניווט במבט ראשון`));
     for (const p of [sel.from, sel.to]) if (p.type === 'gate' && !E.gateOpen(p, now) && !planned) out.push(el('p', { className: 'warn', textContent: T`${p.name} סגור עכשיו.` }));
     for (const p of [sel.from, sel.to]) { const l = !planned && spaces(p); if (l) out.push(el('p', { className: l.status === 'free' ? 'hint' : 'warn', textContent: T`${p.name}: ${l.status === 'full' ? T`מלא` : l.status === 'few' ? T`כמעט מלא, ${l.free} פנויים` : T`${l.free} מקומות פנויים`}, נכון ל-${at(l)}` })); }
     if (note) out.push(el('p', { className: 'warn', textContent: note }));
@@ -509,7 +539,7 @@
   const S = C.shapes, str = p => p.map(q => q.join()).join(' ');
   for (const s of S.streets) land.append(svg('polyline', { points: str(s.p), fill: 'none', stroke: s.major ? '#f2c9a8' : '#fff', 'stroke-width': s.w, 'stroke-linejoin': 'round' }));
   land.append(svg('polygon', { points: str(S.campus), fill: '#f5f1e4' }), ...S.green.map(p => svg('polygon', { points: str(p), fill: '#cfe3b8' })));
-  const photo = $('photo'), [PX, PY, PU] = S.image, wideArea = $('area'), [AX, AY, AW] = S.area; let pictured = false;
+  const photo = $('photo'), [PX, PY, PU] = S.image, wideArea = $('area'), [AX, AY, AW, AH] = S.area; let pictured = false;
   wideArea.onload = () => { wideArea.style.width = wideArea.naturalWidth + 'px'; draw(); }; if (!contrast) wideArea.src = 'area.webp';
   /* the country: OpenStreetMap tiles, only those on screen */
   const sheetOf = $('tiles'), tiles = new Map(), OUT = 5.2, N_ = z => 2 ** z, lonOf = (x, z) => x / N_(z) * 360 - 180, latOf = (y, z) => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / N_(z)))) * 180 / Math.PI, xOf = (lon, z) => (lon + 180) / 360 * N_(z), yOf = (lat, z) => (1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * N_(z);
@@ -542,16 +572,16 @@
     view.h = r.height * u;
     const cx = view.x + (view.w - c.side * u) / 2, cy = view.y + c.top * u + seen / 2, reach = Math.min(view.w, seen) * .3; let near = null, d = Infinity;
     for (const n of C.nodes) { const nx = X(n[1]), ny = Y(n[0]), k = Math.hypot(nx - cx, ny - cy); if (k < d) { d = k; near = [nx, ny]; } }
-    const online = !!car || u > OUT; if (online) { const ex = clamp(cx, X(34), X(36)) - cx, ey = clamp(cy, Y(33.6), Y(29.3)) - cy; view.x += ex; view.y += ey; } else if (d > reach) { const k = 1 - reach / d; view.x += (near[0] - cx) * k; view.y += (near[1] - cy) * k; }   // part of the campus always stays in sight
+    const walkOut = fp?.flat && fp.here && (X(fp.here[1]) < AX + 60 || Y(fp.here[0]) < AY + 60 || X(fp.here[1]) > AX + AW - 60 || Y(fp.here[0]) > AY + AH - 60), online = !!car || walkOut || u > OUT; if (online) { const ex = clamp(cx, X(34), X(36)) - cx, ey = clamp(cy, Y(33.6), Y(29.3)) - cy; view.x += ex; view.y += ey; } else if (d > reach && !fp) { const k = 1 - reach / d; view.x += (near[0] - cx) * k; view.y += (near[1] - cy) * k; }   // part of the campus always stays in sight
     m.setAttribute('viewBox', `${view.x} ${view.y} ${view.w} ${view.h}`);
-    sheetOf.hidden = !online; $('credit').hidden = !online; if (online) { country(u); $('credit').style.bottom = (wide.matches ? 8 : car ? $('fpbar').offsetHeight + 6 : c.bottom + 6) + 'px'; } else if (tiles.size) { for (const im of tiles.values()) im.remove(); tiles.clear(); }
+    sheetOf.hidden = !online; $('credit').hidden = !online; if (online) { country(u); $('credit').style.bottom = (wide.matches ? 8 : car || fp ? $('fpbar').offsetHeight + 6 : c.bottom + 6) + 'px'; } else if (tiles.size) { for (const im of tiles.values()) im.remove(); tiles.clear(); }
     const plain = flat(), shuttles = layers.shuttle || tab === 'in' || options[chosen]?.mode === 'shuttle'; document.documentElement.classList.toggle('photo', !plain); photo.hidden = wideArea.hidden = plain || online; land.style.display = base.style.display = plain && !online ? '' : 'none'; houses.style.display = online ? 'none' : '';
     if (!plain && !online) wideArea.style.transform = `translate(${(AX - view.x) / u}px,${(AY - view.y) / u}px) scale(${AW / (wideArea.naturalWidth || 1) / u})`;
     if (!plain) photo.style.transform = `translate(${(PX - view.x) / u}px,${(PY - view.y) / u}px) scale(${PU / photo.naturalWidth / u})`;
     for (const { e, list } of shapes) { const on = list.some(p => p.id === sel.to?.id), lit = list.includes(peek), a = on ? ['#ffcb1f', '#7a5a00'] : lit ? ['#ffe48a', '#7a5a00'] : !plain ? ['transparent', 'transparent'] : contrast ? ['#ffffff', '#000000'] : list.length ? ['#dcd3c3', '#bdb19c'] : ['#e6dfd2', '#d3c9b7']; if (e.getAttribute('fill') !== a[0]) { e.setAttribute('fill', a[0]); e.setAttribute('stroke', a[1]); } }
     const g = [], press = (e, p) => { e.style.cursor = 'pointer'; e.onclick = () => tap(p); return e; }, dot = (p, rad, fill, stroke, w = 1.5) => svg('circle', { cx: X(p.lon), cy: Y(p.lat), r: rad * u, fill, stroke, 'stroke-width': w * u });
     const halo = plain ? {} : { stroke: '#20241c', 'stroke-width': 3 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' }, text = (p, t, size, fill, dy = .35, weight = 500, u = view.w / r.width) => svg('text', { x: X(p.lon), y: Y(p.lat) + size * u * dy, 'font-size': size * u, 'text-anchor': 'middle', fill, 'font-weight': weight }, t);
-    const o = options[chosen];
+    const o = fp?.o ?? options[chosen];
     if (layers.traffic && !online) {
       for (const s of S.streets) if (s.t || s.major) g.push(svg('polyline', { points: str(s.p), fill: 'none', stroke: s.major ? '#ff9d2e' : '#ffd23f', 'stroke-opacity': plain ? .9 : .62, 'stroke-width': Math.max(s.major ? 5 * u : 4 * u, s.w * .34), 'stroke-linejoin': 'round', 'stroke-linecap': 'round', 'pointer-events': 'none' }));
       for (const [n, la, lo, a] of [[T`מקס ואנה ווב`, 32.0704, 34.8453, -84], [T`ז׳בוטינסקי`, 32.07435, 34.8486, 28], [T`כביש 4`, 32.0705, 34.84135, -62], [T`דרך אשכול`, 32.0650, 34.8431, -9]]) if (u < 1.9) { const e = text({ lat: la, lon: lo }, n, 13, '#fff', .35, 600); for (const [k, v] of Object.entries({ stroke: '#20241c', 'stroke-width': 3.5 * u, 'paint-order': 'stroke', 'stroke-linejoin': 'round' })) e.setAttribute(k, v); e.setAttribute('transform', `rotate(${a} ${X(lo)} ${Y(la)})`); g.push(e); }
@@ -576,9 +606,10 @@
     }
     if (fresh() && shuttles) for (const v of data.vehicles.filter(v => v.state === 'moving')) g.push(dot(v, 12, '#ffcb1f', '#17181c', 2), text(v, short(v.name), 12, '#17181c', .36, 700));
     if (car) { const [x, y] = [X(car.here[1]), Y(car.here[0])], e = svg('path', { d: 'M0 -15L11 12L0 6L-11 12Z', fill: '#1557c0', stroke: '#fff', 'stroke-width': 2.5, 'stroke-linejoin': 'round', transform: `translate(${x} ${y}) scale(${u * 1.15}) rotate(${car.head})` }); g.push(e); }
-    if (me && !car) g.push(dot(me, 7, '#1a73e8', '#fff', 3));
+    if (fp?.flat && fp.here) { const [x, y] = [X(fp.here[1]), Y(fp.here[0])]; if (fp.back) g.push(svg('line', { x1: x, y1: y, x2: X(fp.back[1]), y2: Y(fp.back[0]), stroke: '#c4281b', 'stroke-width': 4 * u, 'stroke-dasharray': `${7 * u} ${7 * u}`, 'stroke-linecap': 'round' })); g.push(svg('path', { d: 'M0 -15L11 12L0 6L-11 12Z', fill: '#1557c0', stroke: '#fff', 'stroke-width': 2.5, 'stroke-linejoin': 'round', transform: `translate(${x} ${y}) scale(${u * 1.15}) rotate(${fp.head})` })); }
+    else if (me && !car) g.push(dot(me, 7, '#1a73e8', '#fff', 3));
     if (sel.from && sel.from.type !== 'me') g.push(dot(sel.from, 8, '#fff', '#17181c', 4));
-    if (sel.to) { const p = sel.to; g.push(svg('path', { d: `M${X(p.lon)} ${Y(p.lat)}l${-9 * u} ${-15 * u}a${10.5 * u} ${10.5 * u} 0 1 1 ${18 * u} 0z`, fill: '#c4281b', stroke: '#fff', 'stroke-width': 1.5 * u }), svg('text', { x: X(p.lon), y: Y(p.lat) - 17 * u, 'font-size': (p.num?.length > 3 ? 8 : 10) * u, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700 }, p.num ?? '')); }
+    if (dest()) { const p = dest(); g.push(svg('path', { d: `M${X(p.lon)} ${Y(p.lat)}l${-9 * u} ${-15 * u}a${10.5 * u} ${10.5 * u} 0 1 1 ${18 * u} 0z`, fill: '#c4281b', stroke: '#fff', 'stroke-width': 1.5 * u }), svg('text', { x: X(p.lon), y: Y(p.lat) - 17 * u, 'font-size': (p.num?.length > 3 ? 8 : 10) * u, 'text-anchor': 'middle', fill: '#fff', 'font-weight': 700 }, p.num ?? '')); }
     over.replaceChildren(...g);
   }
   function frame(x0, y0, x1, y1, min, mx = 130, my = 90) {
@@ -652,13 +683,13 @@
   }
   async function again_(quiet) {                                                // off the road: a new road from here to the same car park
     car.asked = Date.now(); if (!quiet && load('voice', true)) say(V`מחשב מסלול חדש.`); const mine = car;
-    try { const here = me ?? { lat: car.here[0], lon: car.here[1] }, c = car.o.pick, r = await json(NET.route(`${LL(here)};${LL(c.end)}`)); if (car !== mine || car.o.pick !== c || r.code !== 'Ok') return; const list = r.routes.map(E.driveGuide).sort((a, b) => a.min - b.min), g = list.find(keepsOff) ?? list[0]; car.g = c.inner ? E.driveInside(g, c.leg, c.gate) : g; car.o.legs[0].path = car.g.pts; car.s = car.goal = 0; car.lostAt = 0; car.said.clear(); car.msg = ''; $('way').max = Math.round(car.g.total); carLabel(); } catch { /* tried again later */ }
+    try { const here = me ?? { lat: car.here[0], lon: car.here[1] }, c = car.o.pick, r = await json(NET.route(`${LL(here)};${LL(c.end)}`)); if (car !== mine || car.o.pick !== c || r.code !== 'Ok') return; const list = r.routes.map(E.driveGuide).sort((a, b) => a.min - b.min), g = list.find(keepsOff) ?? list[0]; car.g = c.inner ? E.driveInside(g, c.leg, c.gate) : g; car.o.legs.find(l => l.kind === 'drive').path = car.g.pts; car.s = car.goal = 0; car.lostAt = 0; car.said.clear(); car.msg = ''; $('way').max = Math.round(car.g.total); carLabel(); } catch { /* tried again later */ }
   }
   /** The car park filled up on the way: on to the nearest one that still has room. */
   function lotCheck() {
     if (!car || car.o.pick.inner || car.g.total - car.s < 45) return; const now = spaces({ ...car.o.pick.lot, type: 'parking' }); if (!now || old(now) || now.status !== 'full' || lotPick === car.o.pick.lot.id) return;
     const at = E.israel(), next = C.parking.map(lot => ({ lot, end: lot, s: spaces({ ...lot, type: 'parking' }), walk: E.route(lot, sel.to, 'walk', { at, pace: +$('pace').value, noSteps: $('nosteps').checked }) })).filter(x => x.walk && x.s && !old(x.s) && x.s.status !== 'full').sort((a, b) => a.walk.min - b.walk.min)[0]; if (!next) return;
-    car.o = { ...car.o, pick: { ...car.o.pick, ...next, full: false }, legs: [...car.o.legs.slice(0, 2), { ...car.o.legs[2], min: next.walk.min, meters: next.walk.meters, path: next.walk.path }] }; if (load('voice', true)) say(V`החניון מלא.` + ' ' + V`לנסוע לחניון` + ', ' + lookup(vlang, next.lot.he) + '.'); car.warn = T`החניון התמלא. הנסיעה ממשיכה אל ${next.lot.name}.`; again_(true);
+    car.o = { ...car.o, pick: { ...car.o.pick, ...next, full: false }, legs: [...car.o.legs.slice(0, -1), { ...car.o.legs.at(-1), min: next.walk.min, meters: next.walk.meters, path: next.walk.path }] }; if (load('voice', true)) say(V`החניון מלא.` + ' ' + V`לנסוע לחניון` + ', ' + lookup(vlang, next.lot.he) + '.'); car.warn = T`החניון התמלא. הנסיעה ממשיכה אל ${next.lot.name}.`; again_(true);
   }
   function carMove(t) {
     if (!car) return; const dt = Math.min(.1, (t - (car.last || t)) / 1000), g = car.g; car.last = t;
@@ -707,31 +738,33 @@
   function guideAloud() {
     if (!load('voice', true) || !fp.talk || (!fp.live && !fp.play)) return; const { guide, s, o } = fp, quick = o.mode !== 'walk' && o.mode !== 'shuttle', tell = (key, text) => { if (!fp.said.has(key)) { fp.said.add(key); say(text); return true; } };
     if (fp.lost) { if (!fp.toldLost) { fp.toldLost = true; say(V`סטית מהמסלול.`); } return; } fp.toldLost = false;
-    if (guide.total - s < 5) return tell('end', V`הגעת ליעד.` + ' ' + spoken(sel.to) + (room ? ', ' + V`חדר ${room}` : ''));
+    if (guide.total - s < 5) return tell('end', V`הגעת ליעד.` + ' ' + (fp.to ? '' : spoken(dest())) + (room && !fp.to ? ', ' + V`חדר ${room}` : ''));
     const next = guide.steps.find(t => t.at > s + 1); if (!next || next.kind === 'arrive') return; const far = next.at - s, near = next.near ? ', ' + V`ליד בניין ${next.near}` : '';
     if (far < (quick ? 22 : 12)) { fp.said.add(next.at + 'far'); tell(next.at + 'now', turnText(next.kind, V, o) + near); } else if (far < (quick ? 110 : 50) && far > (quick ? 45 : 25)) tell(next.at + 'far', inMeters(far) + ', ' + turnText(next.kind, V, o));
   }
   const SIGN = { left: 'M15 20v-8a3 3 0 0 0-3-3H5M9 5 5 9l4 4', right: 'M9 20v-8a3 3 0 0 1 3-3h7M15 5l4 4-4 4', back: 'M8 20V9a4 4 0 0 1 8 0v6M12 12l4 4 4-4', board: 'M4 5h16v12H4zM4 11h16M8 20v-3M16 20v-3', alight: 'M4 5h16v12H4zM4 11h16M8 20v-3M16 20v-3', arrive: 'M6 21V4h12l-3 4 3 4H6', on: 'M12 20V5M6 11l6-6 6 6' };
   let street = null, fp = null;                                            // fp: { guide, s, live, play, look, head, ... } while the view is open
   const awake = on => { if (inApp) fetch('/api/awake/' + on).catch(() => {}); };
-  function openStreet() {
-    const o = options[chosen]; if (!o) return; sound(); $('fp').hidden = false; $('stage').inert = $('sheet').inert = true;
+  const dest = () => fp?.to ?? sel.to, IMG = S.image, modelled = (x, y) => x > IMG[0] + 45 && y > IMG[1] + 45 && x < IMG[0] + IMG[2] - 45 && y < IMG[1] + IMG[2] - 45;
+  /** o and to: another walk than the chosen one, such as to the bus stop. */
+  function openStreet(o = options[chosen], to = null) {
+    if (!o || o.mode === 'car' || o.mode === 'transit') return; sound(); $('fp').hidden = false; $('stage').inert = $('sheet').inert = true;
     street ??= Street($('scene'), $('signs'), C, X, Y, s => s);
     if (!street) { $('fp').hidden = true; $('stage').inert = $('sheet').inert = false; note = T`הדפדפן הזה לא תומך בתצוגה תלת-ממדית.`; return show(); }
-    history.pushState({ fp: 1 }, ''); aim(o); fp.lock = null; navigator.wakeLock?.request('screen').then(l => { fp ? fp.lock = l : l.release(); }, () => {});
+    history.pushState({ fp: 1 }, ''); fp = { to }; aim(o); fp.lock = null; navigator.wakeLock?.request('screen').then(l => { fp ? fp.lock = l : l.release(); }, () => {});
     if (sel.from?.type === 'me') follow(); else if (calm()) fp.play = false;
-    awake(1); voiceReady().then(() => { if (!fp) return; fp.talk = true; if (load('voice', true)) say(V`מתחילים.` + ' ' + meters(fp.guide.total) + ', ' + spoken(sel.to)); }); label(); $('fpexit').focus(); requestAnimationFrame(move);
+    awake(1); voiceReady().then(() => { if (!fp) return; fp.talk = true; if (load('voice', true)) say(V`מתחילים.` + ' ' + meters(fp.guide.total) + (fp.to ? '.' : ', ' + spoken(dest()))); }); label(); $('fpexit').focus(); requestAnimationFrame(move);
   }
   function aim(o) {
     const guide = E.guide(o.legs, C), full = guide.total; let end = full;
-    if (sel.to?.type === 'building') { const wall = s => { const p = E.along(guide.pts, s); return street.within(sel.to.num, X(p[1]), Y(p[0])); }; while (end > 1 && wall(end)) end--; if (end < full) { end = Math.max(1, end - 9); guide.total = end; guide.steps = guide.steps.filter(t => t.kind === 'arrive' || t.at < end - 2); guide.steps.at(-1).at = end; } }   // stop in front of the building, not inside it
+    if (dest()?.type === 'building') { const wall = s => { const p = E.along(guide.pts, s); return street.within(dest().num, X(p[1]), Y(p[0])); }; while (end > 1 && wall(end)) end--; if (end < full) { end = Math.max(1, end - 9); guide.total = end; guide.steps = guide.steps.filter(t => t.kind === 'arrive' || t.at < end - 2); guide.steps.at(-1).at = end; } }   // stop in front of the building, not inside it
     const ride = guide.steps.find(t => t.kind === 'board');
-    $('fpnew').textContent = T`מסלול חדש מכאן`; fp = { ...fp, said: new Set(), guide, o, s: 0, goal: 0, play: true, look: 0, tilt: 0, last: 0, off: 0, head: E.along(guide.pts, 1)[4], ride };
-    street.route(guide.pts.map(p => [X(p[1]), Y(p[0])]), sel.to, sel.to.type === 'gate' ? sel.to.name : T`היעד`); $('way').max = Math.round(guide.total);
+    fp = { ...fp, said: new Set(), guide, o, s: 0, goal: 0, play: true, lost: false, lostAt: 0, look: 0, tilt: 0, last: 0, off: 0, head: E.along(guide.pts, 1)[4], ride };
+    street.route(guide.pts.map(p => [X(p[1]), Y(p[0])]), dest(), dest().type === 'gate' ? dest().name : T`היעד`); $('way').max = Math.round(guide.total);
   }
   function shutStreet() {
     if (!fp) return; awake(0); say(''); fp.lock?.release?.(); if (fp.watch != null) navigator.geolocation.clearWatch(fp.watch); for (const t of ['deviceorientationabsolute', 'deviceorientation']) removeEventListener(t, compass);
-    fp = null; $('fp').hidden = true; $('stage').inert = $('sheet').inert = false; $('street')?.focus(); draw();
+    fp = null; flatView(false); $('fp').hidden = true; $('stage').inert = $('sheet').inert = false; $('street')?.focus(); lastPlan = sel.from && sel.to ? compute() : null; options = lastPlan?.list ?? []; lastPlan?.car ? rechoose() : chosen = clamp(chosen, 0, Math.max(0, options.length - 1)); show(); draw();
   }
   function compass(e) {                                                    // where the phone points: its top edge when it lies flat, its back when it stands
     if (!fp) return; let h;
@@ -746,8 +779,21 @@
     fp.watch = navigator.geolocation.watchPosition(({ coords: c }) => {
       if (!fp?.live) return; me = { id: 'me', type: 'me', label: T`המיקום שלי`, lat: c.latitude, lon: c.longitude, acc: c.accuracy };
       const q = E.locate(fp.guide.pts, me, fp.goal); fp.off = q.off; const lost = q.off > Math.max(35, c.accuracy * 1.2);
-      fp.lost = lost; fp.msg = lost ? T`המיקום שלך במרחק ${Math.round(q.off)} מ׳ מהמסלול.` : c.accuracy > 40 ? T`המיקום לא מדויק (כ-${Math.round(c.accuracy)} מ׳).` : ''; if (!lost) fp.goal = q.at; label();
+      fp.lost = lost; fp.msg = lost ? T`המיקום שלך במרחק ${Math.round(q.off)} מ׳ מהמסלול.` : c.accuracy > 40 ? T`המיקום לא מדויק (כ-${Math.round(c.accuracy)} מ׳).` : ''; if (!lost) { fp.goal = q.at; fp.lostAt = 0; } else { fp.lostAt ||= Date.now(); if (c.accuracy < 60 && Date.now() - fp.lostAt > 6000 && Date.now() - (fp.asked ?? 0) > 20000) reroute(); } label();
     }, e => { if (fp?.live && e.code !== 1) { fp.msg = T`ממתין לקליטת מיקום…`; label(); } else if (fp) { stopFollow(); fp.msg = T`אין גישה למיקום. אפשר להמשיך בהדגמה.`; label(); } }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 2000 });
+  }
+  /** Off the way: a new one from where the user stands, by the same means. */
+  async function reroute() {
+    fp.asked = Date.now(); const mine = fp, own = fp.to, mode = fp.o.mode; let o = null;
+    if (!own && !far(me)) { sel.from = me; lastPlan = compute(); options = lastPlan.list; chosen = Math.max(0, options.findIndex(x => x.mode === mode)); o = options[chosen]; }
+    else { const end = own ?? footPlan(me, sel.to, E.israel()).list[0]?.gate ?? CENTRE; try { const f = E.footPath(await json(NET.foot(`${LL(me)};${LL(end)}`)), me, end), rest = own ? null : E.route(end, sel.to, 'walk', { at: E.israel(), pace: +$('pace').value, noSteps: $('nosteps').checked }), legs = [{ kind: 'walk', min: f.meters / PACE + (rest?.min ?? 0), meters: f.meters + (rest?.meters ?? 0), path: [...f.path, ...(rest?.path ?? [])] }]; o = { mode: 'walk', total: legs[0].min, legs }; } catch { /* tried again later */ } if (fp !== mine) return; }
+    if (!o?.legs) { fp.msg = T`לא נמצא מסלול מהמקום הזה.`; return label(); } if (load('voice', true)) say(V`מחשב מסלול חדש.`); aim(o); fp.play = false; fp.msg = ''; label();
+  }
+  /** The map in place of the 3D view: the real place of the user, the way, and a line back to it. */
+  function flatView(on) { $('fp').classList.toggle('car', on); document.body.classList.toggle('driving', on); if (fp) fp.flat = on; }
+  function drawFlat(p) {
+    const r = m.getBoundingClientRect(), top = $('fptop').getBoundingClientRect().bottom, free = r.height - top - $('fpbar').offsetHeight, u = Math.max(.3, fp.live && fp.lost ? fp.off / 1.11 / Math.max(120, Math.min(r.width, free) * .36) : .45); fp.u = fp.u ? fp.u + (u - fp.u) * .15 : u;
+    fp.here = fp.live && me ? [me.lat, me.lon] : [p[0], p[1]]; fp.back = fp.live && fp.lost ? [p[0], p[1]] : null; view.w = r.width * fp.u; view.h = r.height * fp.u; view.x = X(fp.here[1]) - view.w / 2; view.y = Y(fp.here[0]) - (top + free * .55) * fp.u; draw();
   }
   function stopFollow() { if (fp.watch != null) navigator.geolocation.clearWatch(fp.watch); fp.watch = null; fp.live = fp.lost = false; fp.msg = ''; fp.goal = fp.s; }
   function label() {
@@ -755,11 +801,11 @@
     const round = far > 100 ? Math.round(far / 10) * 10 : Math.round(far / 5) * 5, name = turnText(next.kind, T, o);
     const side = next.kind.replace('sharp-', ''), put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
     $('fpsign').setAttribute('d', SIGN[there ? 'arrive' : far > 60 && !riding && /left|right|back/.test(side) ? 'on' : SIGN[side] ? side : 'on']);
-    put('fpdo', there ? T`הגעת ליעד` : riding ? name : round < 10 ? name : T`בעוד ${round} מ׳, ${name}`);
-    put('fpnear', there || next.kind === 'arrive' ? brief(sel.to.label) : riding ? T`בנסיעה בשאטל` : next.near ? T`ליד בניין ${next.near}` : next.kind === 'board' ? o.board.description ?? '' : '');
-    const rest = o.total * (1 - s / guide.total), goal = lastPlan?.target, spare = goal && goal.wait < 600 ? Math.round(goal.wait - rest) : null;
-    put('fpleft', T`${Math.round((guide.total - s) / 10) * 10} מ׳ נותרו`); put('fpmode', !fp.live ? T`הדגמה, מהירה מהליכה` : spare == null ? T`הגעה ב-${clock(E.israel().min + rest)}` : spare < 0 ? T`איחור של כ-${mins(-spare)}` : T`הגעה ב-${clock(E.israel().min + rest)}, ${mins(spare)} לפני הזמן`); guideAloud();
-    put('fpmsg', fp.msg ?? ''); $('fpmsg').hidden = !fp.msg; $('fpnew').hidden = !fp.lost;
+    put('fpdo', there ? T`הגעת ליעד` : riding ? name : round < 10 ? name : round >= 1000 ? T`בעוד ${km(round)}, ${name}` : T`בעוד ${round} מ׳, ${name}`);
+    put('fpnear', there || next.kind === 'arrive' ? brief(dest().label) : riding ? T`בנסיעה בשאטל` : next.near ? T`ליד בניין ${next.near}` : next.kind === 'board' ? o.board.description ?? '' : '');
+    const rest = o.total * (1 - s / guide.total), goal = fp.to ? null : lastPlan?.target, spare = goal && goal.wait < 600 ? Math.round(goal.wait - rest) : null;
+    put('fpleft', guide.total - s >= 1000 ? T`נותרו ${km(guide.total - s)}` : T`${Math.round((guide.total - s) / 10) * 10} מ׳ נותרו`); put('fpmode', !fp.live ? T`הדגמה, מהירה מהליכה` : spare == null ? T`הגעה ב-${clock(E.israel().min + rest)}` : spare < 0 ? T`איחור של כ-${mins(-spare)}` : T`הגעה ב-${clock(E.israel().min + rest)}, ${mins(spare)} לפני הזמן`); guideAloud();
+    put('fpmsg', fp.msg ?? ''); $('fpmsg').hidden = !fp.msg; { const next = there && fp.to?.next; $('fpnew').hidden = !fp.lost && !next; put('fpnew', next ? next.text : T`מסלול חדש מכאן`); }
     $('fpplay').hidden = fp.live; $('fpplay').textContent = there ? T`מההתחלה` : fp.play ? T`עצירה` : T`המשך`; $('fplive').textContent = fp.live ? T`מעבר להדגמה` : T`לפי המיקום שלי`; $('fpback').hidden = Math.abs(fp.look) < 4 && Math.abs(fp.tilt) < 4;
     $('way').disabled = !!fp.live; if (document.activeElement !== $('way') || fp.play) $('way').value = s;
   }
@@ -767,10 +813,11 @@
   function move(t) {
     if (!fp) return; const dt = Math.min(.1, (t - (fp.last || t)) / 1000); fp.last = t; const { pts, total } = fp.guide, here = E.along(pts, fp.s + .5);
     if (fp.live) fp.s += (fp.goal - fp.s) * Math.min(1, dt * 2.5); else if (fp.play && fp.s < total) fp.s = Math.min(total, fp.s + dt * (here[3] === 'ride' ? 28 : ['bike', 'ebike', 'scooter'].includes(here[3]) ? 10 : 6));
-    const p = E.along(pts, fp.s), q = E.along(pts, Math.min(total, fp.s + 9)), b = E.along(pts, Math.max(0, total - 9)), ahead = total - fp.s > 2 ? Math.atan2(X(q[1]) - X(p[1]), Y(p[0]) - Y(q[0])) * 180 / Math.PI : sel.to ? Math.atan2(X(sel.to.lon) - X(b[1]), Y(b[0]) - Y(sel.to.lat)) * 180 / Math.PI : fp.head;
+    const p = E.along(pts, fp.s), q = E.along(pts, Math.min(total, fp.s + 9)), b = E.along(pts, Math.max(0, total - 9)), ahead = total - fp.s > 2 ? Math.atan2(X(q[1]) - X(p[1]), Y(p[0]) - Y(q[0])) * 180 / Math.PI : dest() ? Math.atan2(X(dest().lon) - X(b[1]), Y(b[0]) - Y(dest().lat)) * 180 / Math.PI : fp.head;
     const want = fp.live && fp.compass != null && Date.now() - fp.compassAt < 3000 ? fp.compass : ahead; fp.head += (((want - fp.head + 540) % 360 + 360) % 360 - 180) * Math.min(1, dt * 3.2);
     if (!fp.held && fp.play && fp.look) fp.look *= Math.exp(-dt * .8);
-    street.draw({ x: X(p[1]), y: Y(p[0]), turn: fp.head + fp.look, tilt: fp.tilt }, { top: $('fptop').getBoundingClientRect().bottom, bottom: $('fpbar').offsetHeight }, calm() ? 0 : t / 1400 % 1000, FS);
+    const flat = fp.live && fp.lost || !modelled(X(p[1]), Y(p[0])); if (flat !== !!fp.flat) { fp.u = 0; flatView(flat); }
+    if (flat) { if (t - (fp.drawn ?? 0) > (calm() ? 400 : 60)) { fp.drawn = t; drawFlat(p); } } else street.draw({ x: X(p[1]), y: Y(p[0]), turn: fp.head + fp.look, tilt: fp.tilt }, { top: $('fptop').getBoundingClientRect().bottom, bottom: $('fpbar').offsetHeight }, calm() ? 0 : t / 1400 % 1000, FS);
     if (t - said > 200) { said = t; label(); } requestAnimationFrame(move);
   }
   $('fpexit').onclick = () => history.state?.fp ? history.back() : car ? shutCar() : shutStreet();
@@ -778,7 +825,7 @@
   const muteLook = () => { const on = load('voice', true); $('fpmute').setAttribute('aria-pressed', on); $('fpmute').classList.toggle('off', !on); }; $('fpmute').onclick = () => { const on = !load('voice', true); save('voice', on); muteLook(); if (!on) say(''); }; muteLook();
   $('fplive').onclick = () => { if (car) { car.live ? carUnfollow() : carFollow(); return carLabel(); } fp.live ? stopFollow() : follow(); label(); }; $('fpback').onclick = () => { fp.look = fp.tilt = 0; label(); };
   $('way').oninput = () => { if (car) { car.play = false; car.s = +$('way').value; car.said.clear(); return carLabel(); } fp.play = false; fp.said.clear(); fp.s = +$('way').value; fp.head = E.along(fp.guide.pts, fp.s + 1)[4]; label(); };
-  $('fpnew').onclick = () => { if (car) return fromCar(); sel.from = me; lastPlan = compute(); options = lastPlan.list; chosen = 0; if (!options.length) { fp.msg = T`לא נמצא מסלול מהמקום הזה.`; $('fpnew').hidden = true; return; } fp.lost = false; fp.msg = ''; aim(options[0]); fp.play = false; label(); };
+  $('fpnew').onclick = () => { if (car) return fromCar(); const next = fp.to?.next; if (!fp.lost && next) { history.back(); setTimeout(next.go, 150); return; } reroute(); };
   const sc = $('signs'); sc.onpointerdown = e => { fp.held = [e.clientX, e.clientY]; sc.setPointerCapture(e.pointerId); };
   sc.onpointermove = e => { if (!fp?.held) return; fp.look = ((fp.look - (e.clientX - fp.held[0]) * .28 + 540) % 360 + 360) % 360 - 180; fp.tilt = clamp(fp.tilt + (e.clientY - fp.held[1]) * .15, -35, 40); fp.held = [e.clientX, e.clientY]; };
   sc.onpointerup = sc.onpointercancel = () => { if (fp) fp.held = null; };

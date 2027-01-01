@@ -540,3 +540,24 @@
 הגדרות | Settings | الإعدادات | ቅንብሮች
 הקולות נוצרו במחשב בעזרת Piper: עברית ואמהרית בקול Jirka (CC0), אנגלית בקול LJ Speech, ערבית בקול Dii של OpenVoiceOS ו-TigreGotico (CC BY-NC-SA 4.0). ההקלטות באמהרית לא נבדקו. | The voices are computer-made with Piper: Hebrew and Amharic use the Jirka voice (CC0), English uses LJ Speech, Arabic uses the Dii voice by OpenVoiceOS and TigreGotico (CC BY-NC-SA 4.0). The Amharic recordings have not been checked. | الأصوات مولّدة بالحاسوب باستخدام Piper: العبرية والأمهرية بصوت Jirka (CC0)، الإنجليزية بصوت LJ Speech، والعربية بصوت Dii من OpenVoiceOS وTigreGotico (CC BY-NC-SA 4.0). لم تُراجَع التسجيلات الأمهرية. | ድምፆቹ በPiper በኮምፒውተር የተሠሩ ናቸው፦ ዕብራይስጥና አማርኛ በJirka ድምፅ (CC0)፣ እንግሊዝኛ በLJ Speech፣ ዐረብኛ በOpenVoiceOS እና TigreGotico Dii ድምፅ (CC BY-NC-SA 4.0)። የአማርኛ ቅጂዎች አልተመረመሩም።
 קוד המקור ודיווח על בעיות | Source code and reporting problems | الشيفرة المصدرية والإبلاغ عن مشكلات | የምንጭ ኮድና ችግር ማሳወቂያ
+# 3.3.0
+רכבת | Train | قطار | ባቡር
+רכבת קלה {0} | Light rail {0} | القطار الخفيف {0} | ቀላል ባቡር {0}
+אוטובוס {0} | Bus {0} | حافلة {0} | አውቶቡስ {0}
+לא נמצא כביש ליד נקודת המוצא, ולכן המסלול הוא ברגל. | No road was found near the start, so this route is on foot. | لم يوجد شارع قرب نقطة الانطلاق، لذلك المسار سيرًا على الأقدام. | በመነሻው አቅራቢያ የመኪና መንገድ ስላልተገኘ መንገዱ በእግር ነው።
+ניווט ברגל | Walking navigation | التنقل سيرًا | የእግር አቅጣጫ
+כניסה דרך {0} | Enter through {0} | الدخول عبر {0} | በ{0} በኩል መግቢያ
+החלפות: {0} | Changes: {0} | التبديلات: {0} | መቀየሪያ፦ {0}
+בלי החלפות | No changes | بلا تبديل | ያለ መቀየር
+באיזו דרך? | Which way? | بأي طريق؟ | በየትኛው መንገድ?
+מחפש גם דרך עם רכבת… | Also looking for a way by train… | جارٍ البحث أيضًا عن طريق بالقطار… | በባቡርም መንገድ በመፈለግ ላይ…
+החיפוש של דרך עם רכבת לא הצליח. אפשר לנסות שוב בעוד דקה. | The search for a way by train failed. Try again in a minute. | فشل البحث عن طريق بالقطار. يمكن المحاولة بعد دقيقة. | የባቡር መንገድ ፍለጋው አልተሳካም። ከአንድ ደቂቃ በኋላ ይሞክሩ።
+ניווט ברגל לתחנה | Walk to the stop | السير إلى المحطة | ወደ ፌርማታው በእግር
+שעות נוספות באותה דרך | Other times, same way | أوقات أخرى بنفس الطريق | በዚሁ መንገድ ሌሎች ሰዓቶች
+יציאה ב-{0} | Leave at {0} | الانطلاق {0} | መነሻ {0}
+אין כביש בנקודת המוצא. קודם הולכים {0} מ׳ עד הכביש. | There is no road at the start. First walk {0} m to the road. | لا شارع عند نقطة الانطلاق. السير أولًا {0} م حتى الشارع. | በመነሻው መንገድ የለም። መጀመሪያ እስከ መንገዱ {0} ሜ ይሂዱ።
+ניווט ברגל אל הכביש | Walk to the road | السير إلى الشارع | ወደ መንገዱ በእግር
+הכביש | The road | الشارع | መንገዱ
+המשך ברכב | Continue by car | المتابعة بالسيارة | በመኪና ይቀጥሉ
+ללכת אל הכביש | Walk to the road | السير إلى الشارع | ወደ መንገዱ ይሂዱ
+נותרו {0} | {0} left | بقي {0} | {0} ቀርቷል

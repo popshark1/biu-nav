@@ -247,6 +247,8 @@ globalThis.Engine = (() => {
   /** Minutes of driving left from this many metres along, without traffic. */
   const driveLeft = (g, s) => { let i = 1; while (i < g.pts.length - 1 && g.pts[i][2] < s) i++; let j = i; while (j < g.pts.length - 1 && g.pts[j][4] === g.pts[i - 1][4]) j++; const a = g.pts[i - 1], b = g.pts[j]; return Math.max(0, g.min - (a[4] + (b[4] - a[4]) * Math.max(0, Math.min(1, (s - a[2]) / (b[2] - a[2] || 1))))); };
   function unpack(t, k10 = 1e5) { const out = []; let i = 0, lat = 0, lon = 0; const next = () => { let r = 0, k = 0, b; do { b = t.charCodeAt(i++) - 63; r |= (b & 31) << k; k += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; }; while (i < t.length) { lat += next(); lon += next(); out.push([lat / k10, lon / k10]); } return out; }
+  /** An answer of the walking service, from the very spot to the very goal. */
+  function footPath(r, from, to) { const w = r.routes?.[0]; if (!w) throw 0; const path = [[from.lat, from.lon], ...unpack(w.geometry), [to.lat, to.lon]]; let meters = 0; path.forEach((p, i) => { if (i) meters += dist({ lat: path[i - 1][0], lon: path[i - 1][1] }, { lat: p[0], lon: p[1] }); }); return { path, meters: Math.round(meters) }; }
   /** The drive goes on inside the campus: through the gate and over the campus roads to an internal car park. */
   function driveInside(g, leg, gate) {
     const pts = g.pts.map(p => [...p]), steps = g.steps.filter(t => t.kind !== 'arrive'); let s = g.total, min = g.min; steps.push({ at: s, kind: 'gate', side: null, exit: gate, name: '', dest: '' });
@@ -292,5 +294,5 @@ globalThis.Engine = (() => {
   }
   /** Minutes of the week at which cars may enter; the gates differ from those for people. */
   const carGateOpen = (g, t) => { const h = t.dow === 6 ? null : t.dow === 5 ? g.fri : g.week; return h === 'all' || !!h && t.min >= h[0] && t.min < h[1]; };
-  return { transit, roadNews, carGateOpen, driveInside, detours, driveGuide, driveLeft, guide, along, locate, parsePoint, offPath, normalize, parking, PARKING_URL, israel, gateOpen, shuttleRuns, route, plan, dist, graph, HEADWAY };
+  return { footPath, transit, roadNews, carGateOpen, driveInside, detours, driveGuide, driveLeft, guide, along, locate, parsePoint, offPath, normalize, parking, PARKING_URL, israel, gateOpen, shuttleRuns, route, plan, dist, graph, HEADWAY };
 })();
