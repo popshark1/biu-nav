@@ -640,8 +640,6 @@
 הקרובים אל {0}. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט. | Nearest to {0}. The time is to the building entrance, without going down to the shelter. | الأقرب إلى {0}. الوقت حتى مدخل المبنى، دون النزول إلى الملجأ. | ለ{0} ቅርብ የሆኑ። ጊዜው እስከ ሕንፃው መግቢያ ነው፤ ወደ መጠለያው መውረድን አይጨምርም።
 ייתכן שנעולים | May be locked | قد تكون مقفلة | የተቆለፉ ሊሆኑ ይችላሉ
 כל השאר | All the others | كل الباقي | ሌሎች ሁሉ
-המיקום שלך מחוץ לקמפוס. זו הרשימה המלאה. | You are outside the campus. This is the full list. | موقعك خارج الحرم الجامعي. هذه هي القائمة الكاملة. | ከካምፓሱ ውጭ ነዎት። ይህ ሙሉው ዝርዝር ነው።
-בלי המיקום שלך זו הרשימה המלאה, לפי מספר בניין. אחרי אישור גישה למיקום יוצגו הקרובים ביותר. | Without your location, this is the full list by building number. Allow location access to see the nearest ones. | بدون موقعك هذه هي القائمة الكاملة بحسب رقم المبنى. بعد السماح بالوصول إلى الموقع ستظهر الأقرب. | ያለ እርስዎ አካባቢ ይህ በሕንፃ ቁጥር የተደረደረ ሙሉ ዝርዝር ነው። የአካባቢ መዳረሻ ከፈቀዱ በኋላ ቅርቦቹ ይታያሉ።
 ממ״ד חיצוני ליד הבניין | An outdoor protected room next to the building | غرفة محصّنة خارجية بجانب المبنى | ከሕንፃው አጠገብ ያለ የውጭ የተጠበቀ ክፍል
 קומת מרתף | Basement | طابق القبو | ምድር ቤት
 המסדרון הדרומי | The south corridor | الممر الجنوبي | ደቡባዊው ኮሪደር
@@ -680,3 +678,11 @@
 מאתר את המיקום שלך כדי למצוא את המקלט הקרוב ביותר… | Finding your location to get the nearest shelter… | جارٍ تحديد موقعك للعثور على أقرب ملجأ… | ቅርቡን መጠለያ ለማግኘት አካባቢዎን በመፈለግ ላይ…
 בלי המיקום שלך אי אפשר לדעת מה המקלט הקרוב ביותר. זו הרשימה המלאה. | Without your location, the nearest shelter is unknown. This is the full list. | بدون موقعك لا يمكن معرفة أقرب ملجأ. هذه هي القائمة الكاملة. | ያለ አካባቢዎ ቅርቡን መጠለያ ማወቅ አይቻልም። ይህ ሙሉው ዝርዝር ነው።
 מציאת המקלט הקרוב אליי | Find the shelter nearest to me | العثور على أقرب ملجأ إليّ | ለእኔ ቅርብ የሆነውን መጠለያ ፈልግ
+
+באיזה בניין אתה נמצא? | Which building are you in? | في أي مبنى أنت؟ | በየትኛው ሕንፃ ውስጥ ነዎት?
+אני אכתוב באיזה בניין אני | I will type the building I am in | سأكتب المبنى الذي أنا فيه | ያለሁበትን ሕንፃ እጽፋለሁ
+מקלטים ציבוריים סביבי, ב-Google Maps | Public shelters around me, on Google Maps | ملاجئ عامة حولي، في Google Maps | በዙሪያዬ ያሉ የሕዝብ መጠለያዎች፣ በGoogle Maps
+אתה מחוץ לקמפוס. בזמן אזעקה נכנסים למקום מוגן סמוך, ולא נוסעים לקמפוס. | You are outside the campus. During a siren, enter a protected place nearby; do not travel to the campus. | أنت خارج الحرم الجامعي. عند صفارة الإنذار ادخلوا مكاناً محمياً قريباً ولا تسافروا إلى الحرم. | ከካምፓሱ ውጭ ነዎት። ሳይረን ሲሰማ በአቅራቢያ ወዳለ የተጠበቀ ቦታ ይግቡ፤ ወደ ካምፓሱ አይጓዙ።
+המקום המוגן הקרוב ביותר אליך בתוך הקמפוס | The protected place nearest to you inside the campus | أقرب مكان محمي إليك داخل الحرم الجامعي | በካምፓሱ ውስጥ ለእርስዎ በጣም ቅርብ የሆነው የተጠበቀ ቦታ
+המרחק הוא בקו ישר מהמיקום שלך. | The distance is in a straight line from you. | المسافة بخط مستقيم من موقعك. | ርቀቱ ከእርስዎ በቀጥታ መስመር ነው።
+מקלט ציבורי | Public shelter | ملجأ عام | የሕዝብ መጠለያ

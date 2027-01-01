@@ -94,11 +94,11 @@
 
   /* ---------- search screen ---------- */
   const SAME = { bus: 'stop', lot: 'parking', inner: 'parking' }, KINDS = [['', T`הכול`], ['building', T`מבנים`], ['gate', T`שערים`], ['parking', T`חניונים`], ['stop', T`תחנות`]];
-  const SHELTER = /^(מקלט|ממ["״']?[דקמ]|מרחב(ים)? מוגנ?[ןי]?|מיגון|מוגן|shelter|safe room|protected|ملج|ملاج|محص|غرفة محص|መጠለያ)/i; let askedMe = false;   // looking for a shelter, not for a building
+  const SHELTER = { test: t => { t = t.toLowerCase().replace(/["'`´’‘“”„״׳.?!-]/g, ''); return /(^|\s)(?:[הלבומשכ]{0,2})(מקלט|מיגונית|ממ[דקמ]($|\s|ים)|מיגון|ממוג[ןנ]|מוג[ןנ]|מרחב)/.test(t) || /(^|\s)(shelter|safe ?room|protected|bunker|mamad|miklat)|ملج|ملاج|محص|መጠለያ|የተጠበቀ/.test(t); } }; let askedMe = false;   // looking for a shelter, not for a building
   let pickFirst = () => {}, asking = null, kind = '', hits = [], cur = -1;
   function ask(key) {
-    asking = key; askedMe = false; kind = ''; $('q').value = ''; $('q').ariaLabel = $('q').placeholder = key === 'to' || key === 'class' ? T`בניין, חדר, מחלקה או נ״צ` : T`מאיפה יוצאים?`;
-    $('find').hidden = false; history.pushState({ find: 1 }, ''); search(); $('q').focus();
+    asking = key; askedMe = false; kind = ''; $('q').value = ''; $('q').ariaLabel = $('q').placeholder = key === 'here' ? T`באיזה בניין אתה נמצא?` : key === 'to' || key === 'class' ? T`בניין, חדר, מחלקה או נ״צ` : T`מאיפה יוצאים?`;
+    $('find').hidden = false; if (!history.state?.find) history.pushState({ find: 1 }, ''); search(); $('q').focus();
   }
   function shut() { if ($('find').hidden) return; $('find').hidden = true; $('q').blur(); }
   const leave = () => history.state?.find ? history.back() : shut();
@@ -111,7 +111,7 @@
     const wide_ = asking === 'from' || asking === 'usual', fits = spot && (wide_ || isNear(spot));
     pickFirst = () => spot ? fits && pick(point(spot.lat, spot.lon)) : hits[cur] ? pick(hits[cur]) : wide_ && text.length > 1 && geocode();
     const starts = p => !!text && String(p.num ?? '').toLowerCase().startsWith(text);
-    const rank = { class: { building: 0, gate: 1, parking: 2, stop: 3 }, usual: { gate: 0, parking: 1, stop: 2, building: 3 }, from: { gate: 0, parking: 1, stop: 2, building: 3 }, to: { building: 0, gate: 1, parking: 2, stop: 3 } }[asking];
+    const rank = { here: { building: 0, gate: 1, parking: 2, stop: 3 }, class: { building: 0, gate: 1, parking: 2, stop: 3 }, usual: { gate: 0, parking: 1, stop: 2, building: 3 }, from: { gate: 0, parking: 1, stop: 2, building: 3 }, to: { building: 0, gate: 1, parking: 2, stop: 3 } }[asking];
     const named = p => words.every(w => p.label.toLowerCase().includes(w));
     hits.sort((a, b) => starts(b) - starts(a) || named(b) - named(a) || (text ? 0 : (rank[a.type] ?? 4) - (rank[b.type] ?? 4)));
     cur = text && hits.length ? 0 : -1;
@@ -127,9 +127,13 @@
     if (wide_ && !text) out.unshift(hint(T`אפשר לכתוב כתובת או עיר בכל הארץ. הכתובת נשלחת לשירות החיפוש של OpenStreetMap.`));
     if (!text && asking !== 'from') out.push(hint(T`אפשר גם להקליד בניין וחדר, למשל 504/12, או להדביק נ״צ, למשל 32.0677, 34.8426 או 185290/663882.`));
     if (!hits.length && !spot && !wide_) out.push(hint(T`לא נמצא מקום כזה. אפשר לחפש לפי מספר בניין, מחלקה או שם.`));
-    if (asking === 'to' && SHELTER.test($('q').value.trim())) {
-      if (me && !far(me)) { const go = p => { leave(); setTimeout(() => goSafe(p, me), 60); }, { open, shut } = bySafe(me); pickFirst = () => open[0] && go(open[0].p); out.splice(0, out.length, ...nearestSafe(me, go), ...[...open.slice(1), ...shut].map(x => line(x.p, x.p.name, safeLines(C.shelters[x.p.id]), el('span', { className: 'e', textContent: walkMin(x.min) }), () => go(x.p))), safeNote()); }
-      else { const wait = !me && watch != null; out.unshift(hint(wait ? T`מאתר את המיקום שלך כדי למצוא את המקלט הקרוב ביותר…` : me ? T`המיקום שלך מחוץ לקמפוס. זו הרשימה המלאה.` : T`בלי המיקום שלך אי אפשר לדעת מה המקלט הקרוב ביותר. זו הרשימה המלאה.`)); if (!me && !wait) { if (!askedMe) { askedMe = true; gps(false); return search(); } out.splice(1, 0, el('button', { className: 'act main wideb', type: 'button', textContent: T`מציאת המקלט הקרוב אליי`, onclick: () => { gps(false); search(); } })); } }
+    if ((asking === 'to' || asking === 'from') && SHELTER.test($('q').value)) {
+      const here = [me, sel.from].find(p => p && !far(p)) ?? me, go = p => { leave(); setTimeout(() => here ? goSafe(p, here) : (safe = true, choose('to', p)), 60); };
+      if (here) { const { open, shut } = bySafe(here); pickFirst = () => open[0] && go(open[0].p); out.splice(0, out.length, ...nearestSafe(here, go), ...[...open.slice(1), ...shut].map(x => line(x.p, x.p.name, safeLines(C.shelters[x.p.id]), el('span', { className: 'e', textContent: awayFrom(x) }), () => go(x.p))), safeNote()); }
+      else {
+        if (watch == null && !askedMe) { askedMe = true; gps(false); } const wait = watch != null; pickFirst = () => {};
+        out.splice(0, out.length, hint(wait ? T`מאתר את המיקום שלך כדי למצוא את המקלט הקרוב ביותר…` : T`בלי המיקום שלך אי אפשר לדעת מה המקלט הקרוב ביותר. זו הרשימה המלאה.`), ...(wait ? [] : [el('button', { className: 'act main wideb', type: 'button', textContent: T`מציאת המקלט הקרוב אליי`, onclick: () => { gps(false); search(); } })]), whereAmI(), ...SAFE.map(p => line(p, p.name, safeLines(C.shelters[p.id]), null, () => go(p))), safeNote());
+      }
     }
     $('hits').replaceChildren(...out); $('hits').scrollTop = 0;
   }
@@ -233,14 +237,15 @@
     if (!navigator.geolocation) return fail(T`אין גישה למיקום. אפשר לבחור נקודת מוצא מהרשימה.`);
     stopGps(); $('gps').classList.add('on'); if (asStart) { note = T`מאתר את המיקום שלך…`; changed(); }
     let first = true;
-    watch = navigator.geolocation.watchPosition(({ coords: c }) => {
+    let rough = false; const got_ = ({ coords: c }) => {
       me = { id: 'me', type: 'me', label: T`המיקום שלי`, lat: c.latitude, lon: c.longitude, acc: c.accuracy };
       const looking = !$('find').hidden && SHELTER.test($('q').value.trim()); if (!first) { if (looking && !(safeAt && E.dist(safeAt, me) < 15)) search(); if (safe && !(safeAt && E.dist(safeAt, me) < 15)) show(); return draw(); }
       first = false;
       if (E.dist(me, CENTRE) > 600000) { me = null; return fail(T`המיקום שלך רחוק מדי.`); }
       note = c.accuracy > 60 ? T`המיקום לא מדויק (כ-${Math.round(c.accuracy)} מ׳).` : '';
       if (asStart) { sel.from = me; changed(); } else { if (looking) search(); if (safe) show(); centre(me); }
-    }, e => (first || e.code === 1) && fail(T`אין גישה למיקום. אפשר לבחור נקודת מוצא מהרשימה.`), { enableHighAccuracy: true, timeout: 12000, maximumAge: 5000 });
+    }, none = e => { if (!first && e.code !== 1) return; if (e.code !== 1 && !rough) { rough = true; if (watch != null) navigator.geolocation.clearWatch(watch); watch = navigator.geolocation.watchPosition(got_, none, { enableHighAccuracy: false, timeout: 15000, maximumAge: 120000 }); return; } fail(T`אין גישה למיקום. אפשר לבחור נקודת מוצא מהרשימה.`); };
+    watch = navigator.geolocation.watchPosition(got_, none, { enableHighAccuracy: true, timeout: 9000, maximumAge: 30000 });
   }
   $('gps').onclick = () => gps(false); $('safe').onclick = () => openSafe();
 
@@ -275,6 +280,7 @@
   }
   function choose(key, p, inRoom = '') {
     if (key === 'class') { draft.to = isObj(p) ? p : p.id; if (inRoom) $('croom').value = inRoom; return drawEdit(); }
+    if (key === 'here') { sel.from = p; note = ''; return openSafe(true); }
     if (key === 'usual') { save('usual', isObj(p) ? p : p.id); return show(); }
     sel[key] = p; safeTo = safe && key === 'to' ? p.id : key === 'to' ? null : safeTo; safe = false; note = ''; peek = null; lotPick = busPick = null; roadPick = 0; avoid.clear(); if (key === 'from') stopGps();
     if (key === 'to') { room = inRoom; if (exam) noTime(); save('recent', [isObj(p) ? p : p.id, ...load('recent', []).filter(x => (x.id ?? x) !== p.id)].slice(0, 6)); }
@@ -368,26 +374,27 @@
   }
   const safeButton = () => el('button', { className: 'act wideb', type: 'button', textContent: T`מקלטים ומרחבים מוגנים קרובים`, onclick: openSafe });
   const safeNote = () => el('p', { className: 'hint' }, T`לפי רשימת אגף התפעול של האוניברסיטה, אוקטובר 2023. ייתכן שהיו שינויים. בזמן אזעקה פועלים לפי הנחיות פיקוד העורף והשילוט במקום.`, ' ', el('a', { href: LISTED, target: '_blank', rel: 'noopener', textContent: T`הרשימה הרשמית` }), ', ', el('a', { href: 'https://www.oref.org.il', target: '_blank', rel: 'noopener', textContent: T`פיקוד העורף` }));
-  function openSafe() { if (tab !== 'go') setTab('go'); peek = null; safe = true; safeAt = null; show(); $('body').scrollTop = 0; size(1); draw(); if (me) centre(me); else gps(false); }
+  function openSafe(known) { if (tab !== 'go') setTab('go'); peek = null; safe = true; safeAt = null; show(); $('body').scrollTop = 0; size(1); draw(); if (known === true) centre(sel.from); else if (me) centre(me); else gps(false); }
   /** The buildings with a shelter or a protected room, by the walk to the door. */
   function bySafe(here) {
-    if (!(safeAt && safeAt.id === here.id && E.dist(safeAt, here) < 15)) { safeAt = { ...here }; safeList = SAFE.map(p => ({ p, min: p.id === here.id ? 0 : E.route(here, p, 'walk', { at: E.israel(), pace: +$('pace').value, noSteps: $('nosteps').checked })?.min })).filter(x => x.min != null).sort((a, b) => a.min - b.min); }
+    if (!(safeAt && safeAt.id === here.id && E.dist(safeAt, here) < 15)) { safeAt = { ...here }; const out = far(here); safeList = SAFE.map(p => out ? { p, min: E.dist(here, p), far: true } : { p, min: p.id === here.id ? 0 : E.route(here, p, 'walk', { at: E.israel(), pace: +$('pace').value, noSteps: $('nosteps').checked })?.min }).filter(x => x.min != null).sort((a, b) => a.min - b.min); }
     return { open: safeList.filter(x => !shutIn(x.p.id)), shut: safeList.filter(x => shutIn(x.p.id)) };
   }
-  const SAFE = C.buildings.filter(b => isSafe(b.id) && b.id !== '210').map(b => byId(b.id)), walkMin = m => mins(Math.max(1, Math.ceil(m)));
+  const SAFE = C.buildings.filter(b => isSafe(b.id) && b.id !== '210').map(b => byId(b.id)), awayFrom = x => x.far ? km(x.min) : mins(Math.max(1, Math.ceil(x.min)));
+  const whereAmI = () => el('button', { className: 'act wideb', type: 'button', textContent: T`אני אכתוב באיזה בניין אני`, onclick: () => ask('here') }), around_ = () => el('a', { className: 'act wideb', href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(T`מקלט ציבורי`)}`, target: '_blank', rel: 'noopener', textContent: T`מקלטים ציבוריים סביבי, ב-Google Maps` });
   function goSafe(p, here) { sel.from = here; if (here.id === p.id) { sel.from = null; return tap(p); } safe = true; choose('to', p); const w = options.findIndex(o => o.mode === 'walk'); if (w >= 0) { chosen = w; show(); fit(); } }
   /** In words: which one is the nearest, how far, where in the building; and a nearer one that may be locked. */
   function nearestSafe(here, go) {
-    const { open, shut } = bySafe(here), x = open[0]; if (!x) return []; const s = C.shelters[x.p.id], mine = here === me;
-    return [el('div', { className: 'nearest' }, el('h2', { textContent: s.kind === 'shelter' ? mine ? T`המקלט הקרוב ביותר אליך` : T`המקלט הקרוב ביותר` : mine ? T`המרחב המוגן הקרוב ביותר אליך` : T`המרחב המוגן הקרוב ביותר` }), el('p', { className: 'which', textContent: `${x.p.label}, ${walkMin(x.min)}` }), ...safeLines(s).map(t => el('p', { className: 'sub', textContent: t })),
-      el('button', { className: 'act main wideb', type: 'button', textContent: T`ניווט לכאן`, onclick: () => go(x.p) }), ...(shut[0]?.min < x.min ? [hint(T`קרוב יותר, אבל ייתכן שנעול: ${shut[0].p.label}, ${walkMin(shut[0].min)}.`)] : []))];
+    const { open, shut } = bySafe(here), x = open[0]; if (!x) return []; const s = C.shelters[x.p.id], mine = here === me, out = x.far;
+    return [...(out ? [el('p', { className: 'warn', textContent: T`אתה מחוץ לקמפוס. בזמן אזעקה נכנסים למקום מוגן סמוך, ולא נוסעים לקמפוס.` }), around_()] : []), el('div', { className: 'nearest' }, el('h2', { textContent: out ? T`המקום המוגן הקרוב ביותר אליך בתוך הקמפוס` : s.kind === 'shelter' ? mine ? T`המקלט הקרוב ביותר אליך` : T`המקלט הקרוב ביותר` : mine ? T`המרחב המוגן הקרוב ביותר אליך` : T`המרחב המוגן הקרוב ביותר` }), el('p', { className: 'which', textContent: `${x.p.label}, ${awayFrom(x)}` }), ...safeLines(s).map(t => el('p', { className: 'sub', textContent: t })),
+      el('button', { className: 'act main wideb', type: 'button', textContent: T`ניווט לכאן`, onclick: () => go(x.p) }), ...(shut[0]?.min < x.min ? [hint(T`קרוב יותר, אבל ייתכן שנעול: ${shut[0].p.label}, ${awayFrom(shut[0])}.`)] : []))];
   }
   function nearSafe() {
-    const here = [me, sel.from, sel.to].find(p => p && !far(p));
-    const row = ({ p, min }) => line(p, p.name, safeLines(C.shelters[p.id]), min == null ? null : el('span', { className: 'e', textContent: walkMin(min) }), () => min == null ? tap(p) : goSafe(p, here));
+    const here = [me, sel.from, sel.to].find(p => p && !far(p)) ?? me;
+    const row = x => { const { p, min } = x; return line(p, p.name, safeLines(C.shelters[p.id]), min == null ? null : el('span', { className: 'e', textContent: awayFrom(x) }), () => min == null ? tap(p) : goSafe(p, here)); };
     const out = [...(here ? nearestSafe(here, p => goSafe(p, here)) : [el('h2', { textContent: T`מקלטים ומרחבים מוגנים` })]), ...(note && here ? [el('p', { className: 'warn', textContent: note })] : [])];
-    if (here) { const { open, shut } = bySafe(here); out.push(el('h3', { textContent: T`מקומות נוספים` }), el('p', { className: 'sub', textContent: here === me ? T`הקרובים למיקום שלך. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` : T`הקרובים אל ${brief(here.label)}. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` }), ...open.slice(1, 5).map(row), el('h3', { textContent: T`ייתכן שנעולים` }), ...shut.slice(0, 4).map(row), el('details', {}, el('summary', { textContent: T`כל השאר` }), ...[...open.slice(5), ...shut.slice(4)].map(row))); }
-    else out.push(hint(me ? T`המיקום שלך מחוץ לקמפוס. זו הרשימה המלאה.` : T`בלי המיקום שלך זו הרשימה המלאה, לפי מספר בניין. אחרי אישור גישה למיקום יוצגו הקרובים ביותר.`), ...SAFE.map(p => row({ p })));
+    if (here) { const { open, shut } = bySafe(here); out.push(el('h3', { textContent: T`מקומות נוספים` }), el('p', { className: 'sub', textContent: here === me && far(me) ? T`המרחק הוא בקו ישר מהמיקום שלך.` : here === me ? T`הקרובים למיקום שלך. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` : T`הקרובים אל ${brief(here.label)}. הזמן הוא עד הכניסה לבניין, בלי הירידה למקלט.` }), ...open.slice(1, 5).map(row), el('h3', { textContent: T`ייתכן שנעולים` }), ...shut.slice(0, 4).map(row), el('details', {}, el('summary', { textContent: T`כל השאר` }), ...[...open.slice(5), ...shut.slice(4)].map(row))); }
+    else out.push(hint(watch != null ? T`מאתר את המיקום שלך כדי למצוא את המקלט הקרוב ביותר…` : T`בלי המיקום שלך אי אפשר לדעת מה המקלט הקרוב ביותר. זו הרשימה המלאה.`), whereAmI(), ...SAFE.map(p => row({ p })));
     return [...out, safeNote(), el('button', { className: 'link', type: 'button', textContent: T`סגירה`, onclick: () => { safe = false; note = ''; show(); size(1); draw(); } })];
   }
   function card(p) {                                                      // what was tapped on the map
