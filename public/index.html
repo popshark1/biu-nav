@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>מגיע בזמן, בר-אילן</title><meta name="theme-color" content="#e3e5dd"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="rubik.css">
+<style>
+:root{color-scheme:light;--sun:#ffcb1f;--ink:#17181c;--mute:#5a5d66;--line:#e2e3e6;--land:#e3e5dd;--stop:#c4281b;--ride:#1557c0;--bike:#00794f;--pad:16px;--lift:0 1px 2px #0002,0 4px 14px #0003}
+*{box-sizing:border-box;min-width:0}#body,#hits{overflow-wrap:break-word}[hidden]{display:none!important}
+html{font-size:16px}html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);height:100dvh;background:#fff;color:var(--ink);font:400 calc(16px*var(--fs,1))/1.4 Rubik,"Noto Sans Ethiopic",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit;margin:0}button{cursor:pointer;background:none;border:0;padding:0;text-align:start}:focus-visible{outline:3px solid var(--ride);outline-offset:-3px}
+h1,h2,h3,p,ol,ul{margin:0;padding:0;font-size:inherit;font-weight:inherit}ol,ul{list-style:none}svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+
+/* where from, where to */
+header{grid-area:1/1;padding:10px 12px 8px;z-index:3;pointer-events:none}header>*{pointer-events:auto}
+.ends{box-shadow:var(--lift);display:grid;grid-template-columns:minmax(0,1fr) 48px;background:#fff;border-radius:12px;overflow:hidden}
+.end{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;min-height:48px;padding:6px 14px 6px 8px;padding-inline:14px 8px;grid-column:1}
+.end span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.end.empty span{color:var(--mute)}
+#to{border-top:1px solid var(--line);font-weight:500}#swap{grid-area:1/2/3/3;display:grid;place-items:center;border-inline-start:1px solid var(--line)}
+.home #from,.home #swap,.home #prefs{display:none}.home #to{grid-column:1/-1;border:0;min-height:52px;font-size:calc(18px*var(--fs,1));font-weight:400}
+.pin{width:12px;height:12px;border-radius:50%;border:3px solid var(--ink);justify-self:center}.pin.b{border:0;background:var(--stop);border-radius:50% 50% 50% 0;transform:rotate(-45deg);width:14px;height:14px}
+#prefs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.pref{position:relative;min-height:44px;padding:4px;line-height:1.15;background:#fff;box-shadow:var(--lift);border-radius:12px;display:grid;place-items:center;font-size:calc(15px*var(--fs,1));font-weight:500;text-align:center}
+.pref:has(:focus-visible){outline:3px solid var(--ride)}.pref.on{background:var(--ink);color:var(--sun)}
+.pref input,.pref select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.pref input::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%}
+
+/* map */
+#stage{grid-area:1/1/4/2;position:relative;overflow:hidden;background:var(--land)}
+#map{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#live{position:absolute;top:calc(var(--top,74px) + 2px);inset-inline-start:12px;background:#fff;border-radius:16px;min-height:32px;max-width:calc(100% - 46px - 3*var(--pad));padding:4px 12px;line-height:1.2;display:flex;align-items:center;gap:8px;font-size:calc(14px*var(--fs,1));font-weight:500;box-shadow:0 1px 3px #0004}
+#live::before{content:"";flex:none;width:9px;height:9px;border-radius:50%;background:#9a9ca3}#live.ok::before{background:#18a05e}
+#ctl{position:absolute;inset-inline-end:12px;top:calc(var(--top,74px) + 2px);display:grid;border-radius:12px;background:#fff;box-shadow:0 1px 3px #0004;overflow:hidden}
+#ctl button{width:46px;height:46px;display:grid;place-items:center}#ctl button+button{border-top:1px solid var(--line)}#gps.on{color:#1a73e8}
+
+/* sheet */
+#sheet{grid-area:2/1;align-self:end;z-index:2;height:var(--h,200px);background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -4px 16px #0002;display:flex;flex-direction:column;transition:height .22s ease-out}
+#sheet.drag{transition:none}#grip{flex:none;height:26px;width:100%;touch-action:none;display:grid;place-items:center;cursor:grab}#grip::before{content:"";width:40px;height:4px;border-radius:2px;background:#b9bbc1}
+#body{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 20px}
+h2{font-size:calc(20px*var(--fs,1));font-weight:600;line-height:1.3}h3{font-weight:600;font-size:calc(17px*var(--fs,1));padding-block:20px 6px}h3:first-child{padding-top:0}
+.sub,.hint{color:var(--mute);font-size:calc(14px*var(--fs,1))}.hint{margin-top:12px}.late{color:var(--stop)}.warn{background:#fdeceb;border-radius:10px;padding:10px 12px;margin-top:12px;font-weight:500}
+.why{display:block;font-weight:400;font-size:calc(13px*var(--fs,1));margin-top:4px;text-align:left;overflow-wrap:anywhere}
+.modes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin-top:12px}.modes .mode{grid-column:span 2}.modes .mode:nth-child(-n+2){grid-column:span 3}.modes.two{grid-template-columns:repeat(2,minmax(0,1fr))}.modes.two .mode{grid-column:auto}
+.news{text-decoration:none;color:inherit}details summary{min-height:48px;display:flex;align-items:center;cursor:pointer;color:var(--ride);font-weight:500}.mode{min-height:64px;padding:6px 4px;border:1.5px solid var(--line);border-radius:12px;display:grid;place-content:center;text-align:center;gap:2px}.mode b{font-size:calc(22px*var(--fs,1));font-weight:600;line-height:1.1}.mode b small{font-size:calc(14px*var(--fs,1));font-weight:400}.mode span{font-size:calc(14px*var(--fs,1))}
+.mode[aria-pressed=true]{background:var(--sun);border-color:var(--ink)}.mode:disabled{color:var(--mute);cursor:default}.mode:disabled b{font-size:calc(15px*var(--fs,1));font-weight:400}
+#steps{padding-top:18px}#steps li{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:2px 12px;padding-bottom:18px;position:relative}
+#steps li::before{content:"";grid-row:1/3;width:14px;height:14px;margin-top:4px;border-radius:50%;border:4px solid var(--c,var(--ink));justify-self:center;background:#fff;z-index:1}
+#steps li::after{content:"";position:absolute;inset-inline-start:10px;top:16px;bottom:-6px;border-inline-start:4px solid var(--c,var(--ink))}#steps li.walk::after,#steps li.wait::after{border-inline-start-style:dotted}
+#steps li:last-child::after{display:none}#steps .ride{--c:var(--ride)}#steps .bike{--c:var(--bike)}#steps .wait{--c:#9a9ca3}
+#steps b{font-weight:500}#steps .t{white-space:nowrap}#steps .sub{grid-column:2/-1}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.act{min-height:48px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:500;text-align:center;width:100%}.act.main{background:var(--sun);border-color:var(--sun)}#street{margin-top:10px}
+.grid{display:grid;grid-auto-rows:1fr;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}.quick{min-height:60px;border:1.5px solid var(--line);border-radius:12px;padding:8px 10px;display:grid;grid-template-columns:calc(10px + 42px*var(--fs,1)) minmax(0,1fr);gap:8px;align-items:center;font-size:calc(15px*var(--fs,1));line-height:1.2}
+
+.next{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:4px}.next .act{margin-top:10px}.next .go{font-weight:600;font-size:calc(18px*var(--fs,1));color:var(--bike)}.next .late{color:var(--stop)}
+.opt h3{padding-block:16px 8px}.seg{display:flex;flex-wrap:wrap;gap:8px}.seg button{flex:1 0 auto;min-height:48px;min-width:64px;padding:6px 12px;border:1.5px solid var(--line);border-radius:12px;text-align:center;font-weight:500}.seg [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+#tiles{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#e6e4df;pointer-events:none}#tiles img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0}#credit{position:absolute;inset-inline-end:8px;background:#fffc;color:#222;font-size:11px;padding:1px 6px;border-radius:4px;text-decoration:none}
+#fp.car{background:none;pointer-events:none}#fp.car canvas{display:none}#fp.car>div{pointer-events:auto}.driving :is(header,nav,#sheet,#ctl,#live,#lay){visibility:hidden}.turns li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}.turns .sub{white-space:nowrap}.wideb{margin-top:12px}.r[aria-pressed=true]{background:#fff6d1;border-radius:10px}.act:disabled{opacity:.6}.tag.place{background:#1a73e8}
+#photo,#area{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;will-change:transform;user-select:none;pointer-events:none}.photo #stage{background:#a3a68c}
+#lay{position:absolute;inset-inline-end:68px;top:calc(var(--top,74px) + 2px);background:#fff;border-radius:12px;box-shadow:var(--lift);padding:6px 14px;max-width:calc(100% - 84px);z-index:1}#lay label{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:center;min-height:46px;font-size:calc(15px*var(--fs,1))}#lay input{width:22px;height:22px;accent-color:var(--ink)}
+#edit{position:fixed;inset:0;z-index:7;background:#fff;overflow-y:auto}#ef{max-width:560px;margin-inline:auto;padding:10px var(--pad) 28px}.top{display:grid;grid-template-columns:48px minmax(0,1fr);align-items:center;min-height:52px}.top button{display:grid;place-items:center;height:48px}
+.fld{display:block;margin-top:14px}.fld>span{display:block;font-weight:500;margin-bottom:6px}.fld input,#cplace{width:100%;min-height:50px;padding:8px 14px;border:1.5px solid #8a8d96;border-radius:12px;background:#fff;font-size:calc(17px*var(--fs,1))}
+#live.bad::before{background:var(--stop)}#fpmute{display:grid;place-items:center;height:100%}#fpmute.off{opacity:.45}[dir=ltr] .flip{transform:scaleX(-1)}
+html.contrast{--mute:#1c1d21;--line:#000;--ride:#0038a8;--stop:#a80000;--bike:#00492f;--land:#fff}html.contrast :is(.hint,.sub){color:#1c1d21}html.contrast nav button{color:#fff}html.contrast nav [aria-selected=true]{background:#fff;color:#000}html.contrast :is(.warn){border:2px solid #a80000}html.contrast :focus-visible{outline-width:4px;outline-color:#000}html.contrast :is(.ends,.pref,#ctl,#live,#sheet,#lay){border:2px solid #000}
+html.calm *{transition:none!important;animation:none!important}
+
+/* rows, the same everywhere */
+.r{width:100%;min-height:60px;display:grid;grid-template-columns:calc(18px + 42px*var(--fs,1)) minmax(0,1fr) auto;gap:12px;align-items:center;border-bottom:1px solid var(--line);padding-block:8px}
+.r>span{display:block}.r .sub{display:block}.r .e{text-align:end;font-weight:600;white-space:nowrap}.r .e .sub{font-weight:400}.r .bad{color:var(--stop)}.r .none{font-weight:400;color:var(--mute);font-size:calc(14px*var(--fs,1))}
+.tag{display:grid!important;place-items:center;min-height:28px;line-height:1.1;white-space:nowrap;justify-self:center;border-radius:7px;font-size:calc(14px*var(--fs,1));font-weight:600;color:#fff;background:#454a40;width:100%}
+.tag.gate{background:#fff;color:var(--stop);border:2px solid var(--stop)}.tag.lot{background:#fff;color:var(--ride);border:2px solid var(--ride)}.tag.bus{background:#00794f}.tag.parking{background:var(--ride)}.tag.stop{background:#fff;color:var(--ride);border:2px solid var(--ride);border-radius:14px}.tag.me{background:#1a73e8}
+a,.link{color:var(--ride)}.link{min-height:44px;text-decoration:underline;font-size:calc(15px*var(--fs,1))}
+
+nav{grid-area:3/1;background:var(--ink);color:#fff;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom);z-index:3}
+nav button{min-height:60px;padding:6px 2px;text-align:center;line-height:1.2;display:grid;place-content:center;justify-items:center;gap:2px;font-size:calc(13px*min(var(--fs,1),1.2));color:#c9cbd1}nav [aria-selected=true]{color:var(--sun);font-weight:500}
+
+/* search */
+#find{position:fixed;inset:0;z-index:9;background:#fff;display:flex;flex-direction:column}
+#find form{flex:none;background:#fff;border-bottom:1px solid var(--line);padding:10px var(--pad) 12px}.q{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;background:#f0f1f2;border-radius:12px;overflow:hidden;min-height:52px}
+.q button{display:grid;place-items:center}.q input{border:0;background:none;font-size:calc(18px*var(--fs,1));height:100%;outline:0;width:100%}
+#kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#kinds button{flex:1 0 auto;padding:4px 9px;min-height:40px;text-align:center;border-radius:10px;border:1.5px solid var(--line);font-size:calc(15px*var(--fs,1));font-weight:500}#kinds [aria-pressed=true]{background:var(--ink);color:var(--sun)}
+#hits{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 var(--pad) 24px}#hits [aria-selected=true]{background:#fff6d1}
+
+/* first-person view */
+#fp{position:fixed;inset:0;z-index:8;background:#cfe2ee;overflow:hidden}#fp canvas{position:absolute;inset:0;width:100%;height:100%}#signs{touch-action:none;cursor:grab}
+#fptop{position:absolute;top:10px;inset-inline:12px;max-width:520px;margin-inline:auto;background:var(--ink);color:#fff;border-radius:14px;display:grid;grid-template-columns:48px minmax(0,1fr) 44px 44px;align-items:center;min-height:72px;box-shadow:var(--lift)}
+#fptop>svg{width:34px;height:34px;justify-self:center;color:var(--sun)}#fptop div{padding-block:10px}#fpdo{font-size:calc(19px*var(--fs,1));font-weight:600;line-height:1.25}#fpnear{font-size:calc(14px*var(--fs,1));color:#d3d5da}#fpexit{display:grid;place-items:center;height:100%}
+#fpbar{position:absolute;bottom:0;inset-inline:0;background:#fff;border-radius:18px 18px 0 0;padding:14px var(--pad) calc(14px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px #0002}#fpbar>*{max-width:520px;margin-inline:auto}
+.fprow{display:flex;justify-content:space-between;gap:12px;align-items:baseline}#fpleft{font-size:calc(18px*var(--fs,1));font-weight:600}#fpmode{color:var(--mute);font-size:calc(14px*var(--fs,1))}#way{display:block;width:100%;height:32px;margin-top:4px;accent-color:var(--ink)}#way:disabled{opacity:.5}#fpmsg{margin-top:0;margin-bottom:10px}
+.fpacts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.fpacts .act{flex:1 1 130px}
+@media(max-height:560px) and (max-width:859px){#prefs{display:none}}
+@media(min-width:860px){body{grid-template:auto auto minmax(0,1fr)/432px minmax(0,1fr)}header{grid-area:1/1;margin:16px 16px 0;background:#fff;border-radius:16px 16px 0 0;padding:14px}.ends,.pref{box-shadow:none;border:1.5px solid var(--line)}nav{grid-area:2/1;margin-inline:16px}nav button{min-height:52px}#stage{grid-area:1/1/4/3}#live{top:16px;inset-inline-start:440px;max-width:none}#ctl{top:16px;inset-inline-end:16px}#sheet{grid-area:3/1;height:auto!important;align-self:stretch;margin:0 16px 16px;border-radius:0 0 16px 16px;box-shadow:0 8px 16px #0002;padding-top:18px}#grip{display:none}#find{inset:16px auto 16px auto;inset-inline-start:16px;width:400px;border-radius:16px;overflow:hidden;box-shadow:var(--lift)}}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+</style></head><body class="home">
+<header><h1 class="sr">מגיע בזמן, ניווט בקמפוס בר-אילן</h1>
+<div class="ends"><button class="end" id="from"><i class="pin"></i><span></span></button><button class="end" id="to"><i class="pin b"></i><span></span></button><button id="swap" aria-label="החלפה בין המוצא ליעד"><svg class="i" viewBox="0 0 24 24"><path d="M8 4v16M4 16l4 4 4-4M16 20V4M12 8l4-4 4 4"/></svg></button></div>
+<div id="prefs"><label class="pref" id="timebox"><span id="timetext">להגיע עד…</span><input id="time" type="time" aria-label="שעת הגעה"></label><label class="pref"><span id="pacetext"></span><select id="pace" aria-label="קצב הליכה"><option value="1">קצב רגיל</option><option value="1.25">קצב מהיר</option><option value="0.75">קצב איטי</option></select></label><label class="pref" id="stepbox"><span>בלי מדרגות</span><input id="nosteps" type="checkbox"></label></div></header>
+<main id="stage"><div id="tiles" aria-hidden="true" hidden></div><img id="area" alt="" hidden><img id="photo" alt="" hidden><svg id="map" role="img" aria-label="מפת הקמפוס"></svg><div id="live" role="status"></div>
+<a id="credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" hidden>© OpenStreetMap</a><div id="lay" role="group" aria-label="שכבות במפה" hidden><label><input type="checkbox" value="traffic">כבישים, אוטובוסים וחניה מסביב</label><label><input type="checkbox" value="shuttle">שאטל</label><label><input type="checkbox" value="photo">מפה ריאליסטית</label></div>
+<div id="ctl"><button id="gps" aria-label="המיקום שלי"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button><button id="layers" aria-label="שכבות במפה" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/></svg></button><button id="whole" aria-label="החזרת המפה למרכז"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><button id="zin" aria-label="הגדלה"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button id="zout" aria-label="הקטנה"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button></div></main>
+<section id="sheet" aria-label="פרטים"><button id="grip" aria-label="הגדלה או הקטנה של החלונית"></button><div id="body"></div></section>
+<nav role="tablist"><button role="tab" data-tab="go"><svg class="i" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="5" r="2.5"/><path d="M8.500 19H15a3.500 3.500 0 0 0 0-7H9a3.500 3.500 0 0 1 0-7h6.500"/></svg>הגעה</button><button role="tab" data-tab="mine"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M9 14.500l2 2 4-4"/></svg>השיעורים שלי</button><button role="tab" data-tab="in"><svg class="i" viewBox="0 0 24 24"><path d="M4 21V8l8-5 8 5v13M9 21v-7h6v7"/></svg>בקמפוס</button><button role="tab" data-tab="set"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="4.500" r="2"/><path d="M4 9l8 1.500L20 9M12 10.500V15M12 15l-3.500 6M12 15l3.500 6"/></svg>הגדרות</button></nav>
+<section id="find" role="dialog" aria-modal="true" aria-label="בחירת מקום" hidden><form id="qf"><div class="q"><button type="button" id="back" aria-label="חזרה"><svg class="i flip" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><input id="q" autocomplete="off" enterkeyhint="done" role="combobox" aria-controls="hits" aria-expanded="true"><button type="button" id="clear" aria-label="ניקוי"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div id="kinds"></div></form><div id="hits" role="listbox"></div></section>
+<section id="edit" role="dialog" aria-modal="true" aria-label="שיעור" hidden><form id="ef"><div class="top"><button type="button" id="cback" aria-label="חזרה"><svg class="i flip" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button><h2 id="chead">שיעור</h2></div>
+<label class="fld"><span id="cwhat">שם השיעור</span><input id="cname" autocomplete="off" maxlength="60"></label><div class="fld"><span>בניין</span><button type="button" id="cplace"></button></div><label class="fld"><span>חדר או אולם</span><input id="croom" autocomplete="off" maxlength="30"></label><label class="fld" id="fdate"><span>תאריך</span><input id="cdate" type="date"></label><label class="fld"><span>שעת התחלה</span><input id="ctime" type="time"></label><label class="fld" id="fend"><span>שעת סיום, לא חובה</span><input id="cend" type="time"></label><div class="fld" id="fdays"><span>ימים</span><div class="seg" id="cdays"></div></div>
+<p class="warn" id="cwarn" role="alert" hidden></p><div class="acts"><button class="act main" type="submit">שמירה</button><button class="act" type="button" id="cdel">מחיקה</button></div></form></section>
+<section id="fp" role="dialog" aria-modal="true" aria-label="ניווט במבט ראשון" hidden><canvas id="scene"></canvas><canvas id="signs"></canvas>
+<div id="fptop"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path id="fpsign" d=""/></svg><div aria-live="polite"><p id="fpdo"></p><p id="fpnear"></p></div><button id="fpmute" aria-label="הנחיות קוליות"><svg class="i" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6.500a8 8 0 0 1 0 11"/></svg></button><button id="fpexit" aria-label="חזרה למפה"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div id="fpbar"><p class="warn" id="fpmsg" hidden></p><div class="fprow"><span id="fpleft"></span><span id="fpmode"></span></div><input id="way" type="range" min="0" step="1" aria-label="מקום לאורך המסלול"><div class="fpacts"><button class="act main" id="fpnew" type="button" hidden>מסלול חדש מכאן</button><button class="act main" id="fpplay" type="button"></button><button class="act" id="fplive" type="button"></button><button class="act" id="fpback" type="button">מבט קדימה</button></div></div></section>
+<script src="campus.js"></script><script src="i18n.js"></script><script src="engine.js"></script><script src="street.js"></script><script src="app.js"></script></body></html>

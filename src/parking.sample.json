@@ -1,0 +1,106 @@
+[
+ {
+  "carPark": {
+   "id": 0,
+   "carPark_IPI_ID": "1",
+   "facilityId": "34FC30E8-2357-4AEA-8B7A-D399713245E4",
+   "carParkName": "וואהל",
+   "carParkDisplayName": "וואהל",
+   "carParkLogo": {
+    "bytes": "..."
+   },
+   "active": true
+  },
+  "counter": {
+   "id": 42,
+   "facilityId": "34fc30e8-2357-4aea-8b7a-d399713245e4",
+   "facilityCarParkId": "1",
+   "organizationUnitId": "9999",
+   "counterMax": 608,
+   "counterValue": 591,
+   "counterTime": "2027-01-01T12:14:00",
+   "counterFreeLevel": 8,
+   "counterFewLevel": 7,
+   "counterFullLevel": 1,
+   "counterType": 4
+  }
+ },
+ {
+  "carPark": {
+   "id": 0,
+   "carPark_IPI_ID": "2",
+   "facilityId": "34FC30E8-2357-4AEA-8B7A-D399713245E4",
+   "carParkName": "יהודית",
+   "carParkDisplayName": "יהודית",
+   "carParkLogo": {
+    "bytes": "..."
+   },
+   "active": true
+  },
+  "counter": {
+   "id": 44,
+   "facilityId": "34fc30e8-2357-4aea-8b7a-d399713245e4",
+   "facilityCarParkId": "2",
+   "organizationUnitId": "9999",
+   "counterMax": 229,
+   "counterValue": 251,
+   "counterTime": "2027-01-01T12:14:00",
+   "counterFreeLevel": 8,
+   "counterFewLevel": 7,
+   "counterFullLevel": 1,
+   "counterType": 4
+  }
+ },
+ {
+  "carPark": {
+   "id": 0,
+   "carPark_IPI_ID": "3",
+   "facilityId": "34FC30E8-2357-4AEA-8B7A-D399713245E4",
+   "carParkName": "מוזיקה",
+   "carParkDisplayName": "מוזיקה",
+   "carParkLogo": {
+    "bytes": "..."
+   },
+   "active": true
+  },
+  "counter": {
+   "id": 46,
+   "facilityId": "34fc30e8-2357-4aea-8b7a-d399713245e4",
+   "facilityCarParkId": "3",
+   "organizationUnitId": "9999",
+   "counterMax": 73,
+   "counterValue": 54,
+   "counterTime": "2027-01-01T12:14:00",
+   "counterFreeLevel": 8,
+   "counterFewLevel": 7,
+   "counterFullLevel": 1,
+   "counterType": 4
+  }
+ },
+ {
+  "carPark": {
+   "id": 0,
+   "carPark_IPI_ID": "4",
+   "facilityId": "34FC30E8-2357-4AEA-8B7A-D399713245E4",
+   "carParkName": "ספורט",
+   "carParkDisplayName": "ספורט",
+   "carParkLogo": {
+    "bytes": "..."
+   },
+   "active": true
+  },
+  "counter": {
+   "id": 48,
+   "facilityId": "34fc30e8-2357-4aea-8b7a-d399713245e4",
+   "facilityCarParkId": "4",
+   "organizationUnitId": "9999",
+   "counterMax": 200,
+   "counterValue": 202,
+   "counterTime": "2027-01-01T12:14:00",
+   "counterFreeLevel": 8,
+   "counterFewLevel": 7,
+   "counterFullLevel": 1,
+   "counterType": 4
+  }
+ }
+]

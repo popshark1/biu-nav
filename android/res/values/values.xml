@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><string name="app">מגיע בזמן</string>
+<style name="App" parent="@android:style/Theme.Material.Light.NoActionBar"><item name="android:statusBarColor">#e3e5dd</item><item name="android:windowLightStatusBar">true</item><item name="android:navigationBarColor">#17181c</item></style></resources>

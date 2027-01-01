@@ -1,0 +1,157 @@
+{
+ "stations": [
+  {
+   "id": 18,
+   "name": "תחנה 0",
+   "description": "מעונות 1300 A;B",
+   "lat": 32.072733,
+   "lon": 34.849181,
+   "radiusM": 15,
+   "routeOrder": 0
+  },
+  {
+   "id": 16,
+   "name": "תחנה 1",
+   "description": "שער 20 יציאה גבעת שמואל",
+   "lat": 32.073398,
+   "lon": 34.848304,
+   "radiusM": 10,
+   "routeOrder": 1
+  },
+  {
+   "id": 4,
+   "name": "תחנה 2",
+   "description": "",
+   "lat": 32.073477,
+   "lon": 34.846591,
+   "radiusM": 10,
+   "routeOrder": 2
+  },
+  {
+   "id": 6,
+   "name": "תחנה 3",
+   "description": "שער 25 יציאה גבעת שמואל",
+   "lat": 32.072325,
+   "lon": 34.844285,
+   "radiusM": 10,
+   "routeOrder": 3
+  },
+  {
+   "id": 14,
+   "name": "תחנה 4",
+   "description": "",
+   "lat": 32.0711,
+   "lon": 34.84285,
+   "radiusM": 10,
+   "routeOrder": 4
+  },
+  {
+   "id": 8,
+   "name": "תחנה 5",
+   "description": "",
+   "lat": 32.069857,
+   "lon": 34.842021,
+   "radiusM": 10,
+   "routeOrder": 5
+  },
+  {
+   "id": 19,
+   "name": "תחנה 6",
+   "description": "",
+   "lat": 32.068128,
+   "lon": 34.840786,
+   "radiusM": 10,
+   "routeOrder": 6
+  },
+  {
+   "id": 1,
+   "name": "תחנה 7",
+   "description": "שער 30, יציאה גשר הולכי רגל כביש 4",
+   "lat": 32.067237,
+   "lon": 34.84041,
+   "radiusM": 10,
+   "routeOrder": 7
+  },
+  {
+   "id": 10,
+   "name": "תחנה 8",
+   "description": "בניין אגודת הסטודנטים, בנייני מעונות",
+   "lat": 32.065534,
+   "lon": 34.842391,
+   "radiusM": 10,
+   "routeOrder": 8
+  },
+  {
+   "id": 11,
+   "name": "תחנה 9",
+   "description": "שער 40, יציאה קריית אונו",
+   "lat": 32.065925,
+   "lon": 34.844046,
+   "radiusM": 10,
+   "routeOrder": 9
+  },
+  {
+   "id": 12,
+   "name": "תחנה 10",
+   "description": "שער 2, יציאה רמת אילן",
+   "lat": 32.068323,
+   "lon": 34.844708,
+   "radiusM": 10,
+   "routeOrder": 10
+  },
+  {
+   "id": 13,
+   "name": "תחנה 11",
+   "description": "בנייני 504,505,507,604,605",
+   "lat": 32.069497,
+   "lon": 34.844201,
+   "radiusM": 10,
+   "routeOrder": 11
+  },
+  {
+   "id": 9,
+   "name": "תחנה 12",
+   "description": "",
+   "lat": 32.069552,
+   "lon": 34.842313,
+   "radiusM": 10,
+   "routeOrder": 12
+  },
+  {
+   "id": 15,
+   "name": "תחנה 13",
+   "description": "",
+   "lat": 32.071237,
+   "lon": 34.843013,
+   "radiusM": 10,
+   "routeOrder": 13
+  },
+  {
+   "id": 7,
+   "name": "תחנה 14",
+   "description": "מעון, הקובייה, שער 25 יציאה גבעת שמואל",
+   "lat": 32.072511,
+   "lon": 34.844692,
+   "radiusM": 10,
+   "routeOrder": 14
+  },
+  {
+   "id": 5,
+   "name": "תחנה 15",
+   "description": "",
+   "lat": 32.073497,
+   "lon": 34.846055,
+   "radiusM": 10,
+   "routeOrder": 15
+  },
+  {
+   "id": 17,
+   "name": "תחנה 16",
+   "description": "הורדה בלבד, שער 10 , יציאה גבעת שמואל",
+   "lat": 32.072204,
+   "lon": 34.848035,
+   "radiusM": 10,
+   "routeOrder": 16
+  }
+ ]
+}

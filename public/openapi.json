@@ -1,0 +1,394 @@
+{
+ "openapi": "3.0.3",
+ "info": {
+  "title": "BIU campus API (unofficial)",
+  "version": "0.3.0",
+  "description": "Read-only. Times are the source site's own estimates."
+ },
+ "servers": [
+  {
+   "url": "/api/v1"
+  }
+ ],
+ "paths": {
+  "/health": {
+   "get": {
+    "summary": "Source status",
+    "responses": {
+     "200": {
+      "description": "Fresh data"
+     },
+     "503": {
+      "description": "No data, or data older than 45 s"
+     }
+    }
+   }
+  },
+  "/snapshot": {
+   "get": {
+    "summary": "Everything in one call",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/Snapshot"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stream": {
+   "get": {
+    "summary": "Server-sent events; each message is a Snapshot",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "text/event-stream": {
+        "schema": {
+         "type": "string"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/stops": {
+   "get": {
+    "summary": "All stops with their next arrival",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/stops/{id}": {
+   "get": {
+    "summary": "One stop",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "Unknown stop"
+     }
+    }
+   }
+  },
+  "/stops/{id}/arrivals": {
+   "get": {
+    "summary": "All arrivals at one stop",
+    "parameters": [
+     {
+      "$ref": "#/components/parameters/id"
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "OK"
+     },
+     "404": {
+      "description": "Unknown stop"
+     }
+    }
+   }
+  },
+  "/vehicles": {
+   "get": {
+    "summary": "Shuttles on the map",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/messages": {
+   "get": {
+    "summary": "Service messages",
+    "responses": {
+     "200": {
+      "description": "OK"
+     }
+    }
+   }
+  },
+  "/parking": {
+   "get": {
+    "summary": "Free spaces in each car park",
+    "responses": {
+     "200": {
+      "description": "OK",
+      "content": {
+       "application/json": {
+        "schema": {
+         "type": "object",
+         "properties": {
+          "readAt": {
+           "type": "string",
+           "format": "date-time"
+          },
+          "parking": {
+           "type": "array",
+           "items": {
+            "$ref": "#/components/schemas/CarPark"
+           }
+          }
+         }
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "The operator could not be reached"
+     }
+    }
+   }
+  }
+ },
+ "components": {
+  "parameters": {
+   "id": {
+    "name": "id",
+    "in": "path",
+    "required": true,
+    "schema": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  },
+  "schemas": {
+   "Arrival": {
+    "type": "object",
+    "properties": {
+     "minutes": {
+      "type": "number"
+     },
+     "kind": {
+      "type": "string",
+      "enum": [
+       "estimated",
+       "scheduled",
+       "unknown"
+      ]
+     },
+     "shuttle": {
+      "type": "string",
+      "nullable": true
+     }
+    }
+   },
+   "Stop": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer",
+      "description": "Number on the stop sign"
+     },
+     "sourceId": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string",
+      "nullable": true
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "dropOffOnly": {
+      "type": "boolean"
+     },
+     "next": {
+      "nullable": true,
+      "allOf": [
+       {
+        "$ref": "#/components/schemas/Arrival"
+       }
+      ]
+     },
+     "arrivals": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Arrival"
+      }
+     }
+    }
+   },
+   "Vehicle": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "integer"
+     },
+     "name": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string",
+      "description": "moving or parked"
+     },
+     "lat": {
+      "type": "number"
+     },
+     "lon": {
+      "type": "number"
+     },
+     "heading": {
+      "type": "number",
+      "nullable": true
+     },
+     "speedKmh": {
+      "type": "number",
+      "nullable": true
+     },
+     "positionAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "nextStop": {
+      "type": "integer",
+      "nullable": true
+     }
+    }
+   },
+   "Snapshot": {
+    "type": "object",
+    "properties": {
+     "source": {
+      "type": "string",
+      "enum": [
+       "live",
+       "demo"
+      ]
+     },
+     "readAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "stale": {
+      "type": "boolean"
+     },
+     "stops": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Stop"
+      }
+     },
+     "vehicles": {
+      "type": "array",
+      "items": {
+       "$ref": "#/components/schemas/Vehicle"
+      }
+     },
+     "messages": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "title": {
+         "type": "object",
+         "properties": {
+          "he": {
+           "type": "string"
+          },
+          "en": {
+           "type": "string"
+          },
+          "ar": {
+           "type": "string"
+          }
+         }
+        },
+        "body": {
+         "type": "object",
+         "properties": {
+          "he": {
+           "type": "string"
+          },
+          "en": {
+           "type": "string"
+          },
+          "ar": {
+           "type": "string"
+          }
+         }
+        }
+       }
+      }
+     },
+     "sourceAt": {
+      "type": "string",
+      "format": "date-time"
+     },
+     "serviceActive": {
+      "type": "boolean"
+     }
+    }
+   },
+   "CarPark": {
+    "type": "object",
+    "properties": {
+     "id": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "free": {
+      "type": "integer",
+      "nullable": true,
+      "description": "Free spaces, capped at the capacity"
+     },
+     "capacity": {
+      "type": "integer",
+      "nullable": true
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "free",
+       "few",
+       "full",
+       "unknown"
+      ]
+     },
+     "updatedAt": {
+      "type": "string",
+      "nullable": true,
+      "format": "date-time"
+     },
+     "rawValue": {
+      "type": "integer",
+      "nullable": true,
+      "description": "The operator's counter as sent; it can drift above the capacity"
+     },
+     "stale": {
+      "type": "boolean",
+      "description": "The count is over 20 minutes old"
+     }
+    }
+   }
+  }
+ }
+}
